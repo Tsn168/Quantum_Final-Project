@@ -3,18 +3,19 @@
 #
 # Randomized verification for the Easy-level Grover solver.
 #
-# Generates fresh valid 4×4 Sudoku grids, blanks a few cells to create a
-# puzzle, runs Grover's Search, and checks that the measured board is a
-# valid, complete solution consistent with the given cells.
+# Builds fresh valid 4×4 grids, blanks 6–9 cells (the same range Nike's
+# puzzle generator uses for Easy), and runs the full `grover.run()` path.
+# That path caps the quantum search at `max_cells` empty cells and
+# completes the rest classically, so this checks the code the game
+# actually calls — not just the bare circuit.
 #
-# Only 1–2 blanks are used: N = 4^blanks must stay small enough for the
-# statevector/MPS simulator. See the scaling note in README.md.
+# Usage:  python verify_random.py [trials] [blanks]
 
 import random
 import sys
 
-from grover import run, is_valid_solution
-from encoder import encode_board
+from grover import run
+from sudoku_utils import is_valid_solution, consistent_with_givens
 
 
 def random_solution():
@@ -60,51 +61,44 @@ def make_puzzle(solution, n_blank):
     return board
 
 
-def consistent_with_givens(solved, givens):
-    for r in range(4):
-        for c in range(4):
-            if givens[r][c] != 0 and solved[r][c] != givens[r][c]:
-                return False
-    return True
-
-
-def main(n_trials=3, n_blank=2, shots=2048):
-    print("=" * 62)
-    print(f"Randomized Grover verification — {n_trials} fresh puzzles, "
-          f"{n_blank} blanks (N=4^{n_blank}={4**n_blank})")
-    print("=" * 62)
+def main(n_trials=5, n_blank=None, shots=2048):
+    label = f"{n_blank} blanks" if n_blank else "6–9 blanks"
+    print("=" * 64)
+    print(f"Randomized Grover verification — {n_trials} games, {label}")
+    print("=" * 64)
 
     passed = 0
     for trial in range(1, n_trials + 1):
         solution = random_solution()
-        puzzle   = make_puzzle(solution, n_blank)
+        blanks   = n_blank if n_blank is not None else random.randint(6, 9)
+        puzzle   = make_puzzle(solution, blanks)
 
-        result  = run(puzzle, shots=shots)
-        counts  = result['measurement_counts']
-        total   = sum(counts.values())
-        top_pct = max(counts.values()) / total * 100
+        result = run(puzzle, shots=shots)
+        solved = result['solution']
+        ok     = (result['correct']
+                  and is_valid_solution(solved)
+                  and consistent_with_givens(solved, puzzle))
 
-        valid  = is_valid_solution(result['solution'])
-        match  = consistent_with_givens(result['solution'], puzzle)
-        ok     = valid and match
         passed += ok
-
-        print(f"\nTrial {trial}: puzzle empties = "
-              f"{[ (r, c) for r in range(4) for c in range(4) if puzzle[r][c] == 0 ]}")
+        top_pct = (max(result['measurement_counts'].values())
+                   / sum(result['measurement_counts'].values()) * 100)
+        print(f"\nTrial {trial}: blanked {blanks} cells  "
+              f"→ Grover solved {len(result['sub_cells'])}  |  "
+              f"qubits={result['qubits']}  depth={result['circuit_depth']}")
         for row in puzzle:
             print("  ", row)
-        print(f"  qubits={result['qubits']}  depth={result['circuit_depth']}  "
-              f"oracle_calls={result['oracle_calls']}  top={top_pct:.1f}%")
-        print(f"  valid={valid}  matches givens={match}  {'✅' if ok else '❌'}")
+        print(f"  oracle_calls={result['oracle_calls']}  "
+              f"top_state={top_pct:.1f}%  time={result['time_ms']:.0f}ms  "
+              f"{'✅' if ok else '❌'}")
 
-    print("\n" + "=" * 62)
-    print(f"RESULT: {passed}/{n_trials} random puzzles solved "
+    print("\n" + "=" * 64)
+    print(f"RESULT: {passed}/{n_trials} puzzles solved "
           f"{'✅ ALL PASSED' if passed == n_trials else '❌ FAILURES'}")
-    print("=" * 62)
+    print("=" * 64)
     return passed == n_trials
 
 
 if __name__ == '__main__':
-    trials = int(sys.argv[1]) if len(sys.argv) > 1 else 3
-    blanks = int(sys.argv[2]) if len(sys.argv) > 2 else 2
+    trials = int(sys.argv[1]) if len(sys.argv) > 1 else 5
+    blanks = int(sys.argv[2]) if len(sys.argv) > 2 else None
     sys.exit(0 if main(trials, blanks) else 1)

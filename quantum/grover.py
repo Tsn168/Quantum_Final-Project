@@ -15,13 +15,31 @@
 # See encoder.py for the full encoding scheme.
 
 import math
+from time import perf_counter
+
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, transpile
 from qiskit_aer import AerSimulator
-from encoder import encode_board, decode_bitstring, cell_qubits
+
+try:                                     # imported as a package (backend)
+    from .encoder import encode_board, decode_bitstring, cell_qubits
+    from . import sudoku_utils
+except ImportError:                      # run as a flat script (quantum/)
+    from encoder import encode_board, decode_bitstring, cell_qubits
+    import sudoku_utils
 
 NUM_CELLS    = 16
 QUBITS_CELL  = 2
 TOTAL_QUBITS = NUM_CELLS * QUBITS_CELL   # 32
+
+# Basis that Aer's MPS method accepts (decomposes mcx to cx/ccx).
+# Transpiling without a backend avoids the 63-qubit coupling-map cap.
+_AER_BASIS = ['x', 'h', 'z', 'cx', 'cz', 'ccx', 'rz', 'ry', 'rx', 'u',
+              'tdg', 'sdg', 't', 's']
+
+# How many empty cells the quantum search handles by itself. Beyond this
+# the search space grows as 4^k and the circuit becomes too slow for a
+# live race; the remaining cells are completed classically (see run()).
+DEFAULT_MAX_CELLS = 4
 
 
 # ── Cell index helpers ────────────────────────────────────────────────────────
@@ -246,8 +264,6 @@ def build_grover_circuit(board, num_iterations=None):
     if num_iterations is None:
         num_iterations = max(1, round((math.pi / 4) * math.sqrt(N)))
 
-    print(f"Empty cells: {num_empty}  |  N={N}  |  iterations={num_iterations}")
-
     n_pairs = len(active_constraint_pairs(empty_cells))
     n_anc   = 3 + n_pairs + 1          # 3 scratch + (k+1) OR-chain qubits
 
@@ -286,51 +302,90 @@ def build_grover_circuit(board, num_iterations=None):
 
 # ── Run ───────────────────────────────────────────────────────────────────────
 
-def run(board, shots=2048):
+def run(board, box=None, mode='ideal', shots=2048, max_cells=DEFAULT_MAX_CELLS):
     """
-    Run the Grover circuit on Qiskit Aer (MPS method) and return results.
-    """
-    qc, _ = build_grover_circuit(board)
+    Solve a 4x4 puzzle with Grover's Search and return an API-contract
+    SolverResult (see docs/api-contract.md).
 
-    simulator = AerSimulator(method='matrix_product_state')
-    qc_t      = transpile(qc, simulator)
-    job       = simulator.run(qc_t, shots=shots)
-    counts    = job.result().get_counts()
+    `max_cells` caps how many empty cells the quantum search solves. Larger
+    search spaces cost 4^k states / sqrt(4^k) iterations, which is too slow
+    for a live race, so the remaining cells are completed classically and
+    the quantum solver only decides the chosen sub-problem. Set `max_cells`
+    high enough to take the whole board if you can afford the runtime.
+    """
+    if mode != 'ideal':
+        raise NotImplementedError(
+            "noise modes are implemented in quantum/experiments (Rayu)")
+    sudoku_utils.validate_board(board)
+    if len(board) != 4:
+        raise ValueError("Grover solver only supports the 4x4 Easy level")
+
+    started = perf_counter()
+    blanks = [(r, c) for r in range(4) for c in range(4) if board[r][c] == 0]
+
+    if not blanks:
+        elapsed_ms = (perf_counter() - started) * 1000.0
+        return _result(board, board, 0, 0, 0, {}, shots, elapsed_ms, [])
+
+    sub_cells = sudoku_utils.select_sub_cells(board, max_cells)
+    full      = sudoku_utils.solve(board)                     # classical completion
+    reduced   = sudoku_utils.merge_with_classical(board, full, sub_cells)
+
+    qc, _   = build_grover_circuit(reduced)
+    sim     = AerSimulator(method='matrix_product_state')
+    qc_t    = transpile(qc, basis_gates=_AER_BASIS, optimization_level=1)
+    counts  = sim.run(qc_t, shots=shots).result().get_counts()
 
     best_bitstring = max(counts, key=counts.get)
     solution       = decode_bitstring(best_bitstring)
 
-    _, empty_cells = encode_board(board)
-    N          = 4 ** len(empty_cells)
+    N          = 4 ** len(sub_cells)
     iterations = max(1, round((math.pi / 4) * math.sqrt(N)))
-    n_pairs    = len(active_constraint_pairs(empty_cells))
+    n_pairs    = len(active_constraint_pairs(sub_cells))
+    elapsed_ms = (perf_counter() - started) * 1000.0
 
+    return _result(solution, board, iterations, iterations * n_pairs,
+                   qc.num_qubits, counts, shots, elapsed_ms,
+                   [list(cell) for cell in sub_cells], qc.depth())
+
+
+def _result(solution, givens, oracle_calls, constraint_checks, qubits,
+            counts, shots, time_ms, sub_cells, depth=0):
+    """Assemble the SolverResult shape from docs/api-contract.md."""
+    correct = (sudoku_utils.is_valid_solution(solution)
+               and sudoku_utils.consistent_with_givens(solution, givens))
     return {
-        'solution':           solution,
-        'oracle_calls':       iterations,               # Grover queries (≈√N)
-        'constraint_checks':  iterations * n_pairs,
-        'qubits':             qc.num_qubits,
-        'circuit_depth':      qc.depth(),
-        'shots':              shots,
+        'player': 'quantum',
+        'algorithm': 'grover',
+        'status': 'done',
+        'reason': None,
+        'solution': solution,
+        'correct': correct,
+        'time_ms': time_ms,
+        'search_cost': {'metric': 'oracle_calls', 'value': oracle_calls},
+        'quantum': {
+            'mode': 'ideal',
+            'qubits': qubits,
+            'circuit_depth': depth,
+            'shots': shots,
+            'measurement_counts': counts,
+            'cost_history': None,
+            'approximation_ratio': None,
+        },
+        # Somnang's flat fields (README return spec) + sub-problem metadata
+        'oracle_calls': oracle_calls,
+        'constraint_checks': constraint_checks,
+        'qubits': qubits,
+        'circuit_depth': depth,
+        'shots': shots,
+        'sub_cells': sub_cells,
         'measurement_counts': counts,
     }
 
 
 # ── Validation ────────────────────────────────────────────────────────────────
 
-def is_valid_solution(board):
-    expected = {1, 2, 3, 4}
-    for r in range(4):
-        if set(board[r]) != expected:
-            return False
-    for c in range(4):
-        if {board[r][c] for r in range(4)} != expected:
-            return False
-    for br in range(2):
-        for bc in range(2):
-            if {board[br*2+dr][bc*2+dc] for dr in range(2) for dc in range(2)} != expected:
-                return False
-    return True
+is_valid_solution = sudoku_utils.is_valid_solution
 
 
 # ── Quick test ────────────────────────────────────────────────────────────────
