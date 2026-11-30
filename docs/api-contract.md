@@ -158,7 +158,7 @@ Used for both the classical and the quantum player.
 | Field | Type | Notes |
 |---|---|---|
 | `player` | `"classical"` \| `"quantum"` | |
-| `algorithm` | `"brute_force"` \| `"backtracking"` \| `"ml"` \| `"grover"` \| `"qaoa"` | Which method actually ran |
+| `algorithm` | `"ml"` \| `"grover"` \| `"qaoa"` | Which method actually ran |
 | `status` | `"done"` \| `"did_not_finish"` | |
 | `reason` | string \| null | e.g. `"timeout"` when `did_not_finish` |
 | `solution` | board \| null | null when `did_not_finish` |
