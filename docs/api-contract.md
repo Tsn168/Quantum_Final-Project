@@ -4,8 +4,8 @@ This is the agreement between the **frontend** (Reach), the **backend** (Taingch
 the **quantum solvers** (Somnang, Rayu), and the **classical player + puzzle generator** (Nike).
 
 If you need to change a field, change it here first and tell the team, then change the code.
-The frontend already runs against a mock that returns exactly these shapes
-(`frontend/src/api/mock.js`), so you can compare your output with it.
+The frontend has no game logic of its own: it calls the FastAPI backend
+(`frontend/src/api/client.js`) and renders exactly these shapes.
 
 ---
 
@@ -158,7 +158,7 @@ Used for both the classical and the quantum player.
 | Field | Type | Notes |
 |---|---|---|
 | `player` | `"classical"` \| `"quantum"` | |
-| `algorithm` | `"brute_force"` \| `"backtracking"` \| `"ml"` \| `"grover"` \| `"qaoa"` | Which method actually ran |
+| `algorithm` | `"ml"` \| `"grover"` \| `"qaoa"` | Which method actually ran |
 | `status` | `"done"` \| `"did_not_finish"` | |
 | `reason` | string \| null | e.g. `"timeout"` when `did_not_finish` |
 | `solution` | board \| null | null when `did_not_finish` |

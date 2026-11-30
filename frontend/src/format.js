@@ -19,8 +19,6 @@ export function metricLabel(metric) {
 }
 
 const ALGORITHM_NAMES = {
-  brute_force: 'Brute-force search',
-  backtracking: 'Backtracking',
   ml: 'Machine learning',
   grover: 'Grover’s search',
   qaoa: 'QAOA',
