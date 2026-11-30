@@ -1,5 +1,3 @@
-"""Randomized, uniquely-solvable Sudoku puzzle generation."""
-
 import random
 
 from .validator import count_solutions
