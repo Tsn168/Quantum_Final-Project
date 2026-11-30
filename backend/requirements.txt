@@ -1,2 +1,7 @@
 fastapi
 uvicorn[standard]
+qiskit
+qiskit-aer
+httpx
+scipy
+numpy

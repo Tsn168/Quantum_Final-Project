@@ -129,19 +129,19 @@ Each member owns one primary module **and** one quantum coding task — everyone
 
 **Grover — Easy 4 × 4**
 
-- [ ] Implement Grover's Search on Qiskit (`quantum/grover.py`)
-- [ ] Build the oracle enforcing row, column, and box constraints in superposition
-- [ ] Build the Grover diffusion operator; set the correct iteration count (~√N)
-- [ ] Verify the circuit finds the correct solution across random Easy puzzles
-- [ ] Return: `{ solution, oracle_calls, qubits, circuit_depth, shots }`
+- [x] Implement Grover's Search on Qiskit (`quantum/grover.py`)
+- [x] Build the oracle enforcing row, column, and box constraints in superposition
+- [x] Build the Grover diffusion operator; set the correct iteration count (~√N)
+- [x] Verify the circuit finds the correct solution across random Easy puzzles
+- [x] Return: `{ solution, oracle_calls, qubits, circuit_depth, shots }`
 
 **QAOA — Hard 9 × 9 (ansatz + optimizer)**
 
-- [ ] Build the QAOA ansatz circuit (`quantum/qaoa.py`) — parameterized Rz/Rx layers, start at depth p = 1
-- [ ] Run COBYLA to minimize the cost function; tune to p = 2 if needed
-- [ ] Decode the lowest-cost bitstring back into Sudoku digit assignments
-- [ ] Return: `{ solution, circuit_evaluations, qubits, circuit_depth, approximation_ratio }`
-- [ ] Document clearly why full-board Grover is infeasible for 9 × 9
+- [x] Build the QAOA ansatz circuit (`quantum/qaoa.py`) — parameterized Rz/Rx layers, start at depth p = 1
+- [x] Run COBYLA to minimize the cost function; tune to p = 2 if needed
+- [x] Decode the lowest-cost bitstring back into Sudoku digit assignments
+- [x] Return: `{ solution, circuit_evaluations, qubits, circuit_depth, approximation_ratio }`
+- [x] Document clearly why full-board Grover is infeasible for 9 × 9
 - [ ] Walk every teammate through both circuits at least once
 
 ---
@@ -197,22 +197,22 @@ The backend modules use `easy` for 4×4 and `hard` for 9×9. Call `generate_puzz
 
 **Quantum integration**
 
-- [ ] In `backend/game_engine.py`, call `grover.run()` and `qaoa.run()` as async tasks and collect their result objects
-- [ ] Parse raw Qiskit measurement counts: extract the most-frequent bitstring, convert to digit assignments, attach qubit and depth metadata
-- [ ] Handle quantum timeouts: return `{ status: "did_not_finish", reason: "timeout" }` without crashing the race
+- [x] In `backend/game_engine.py`, call `grover.run()` and `qaoa.run()` as async tasks and collect their result objects
+- [x] Parse raw Qiskit measurement counts: extract the most-frequent bitstring, convert to digit assignments, attach qubit and depth metadata
+- [x] Handle quantum timeouts: return `{ status: "did_not_finish", reason: "timeout" }` without crashing the race
 
 **Backend API**
 
-- [ ] Build the FastAPI server with these endpoints:
+- [x] Build the FastAPI server with these endpoints:
   - `GET /levels` — list Easy / Hard with grid size and quantum algorithm used
   - `POST /game` — call the puzzle generator, create a session, return the fresh board
   - `POST /game/{id}/solve` — run Classical and Quantum solvers in parallel, return results
   - `POST /game/{id}/submit` — receive and validate the human's completed board
   - `GET /game/{id}/results` — return the three-way comparison data
-- [ ] Add WebSocket live updates so panels show real-time solver progress
-- [ ] Implement the fair race timer: all three clocks start at the same instant
-- [ ] Route Hard → QAOA and Easy → Grover at the API layer; enforce it so it cannot be bypassed
-- [ ] Ensure `POST /game` always calls the puzzle generator fresh — never reuse a previous session's board
+- [x] Add WebSocket live updates so panels show real-time solver progress
+- [x] Implement the fair race timer: all three clocks start at the same instant
+- [x] Route Hard → QAOA and Easy → Grover at the API layer; enforce it so it cannot be bypassed
+- [x] Ensure `POST /game` always calls the puzzle generator fresh — never reuse a previous session's board
 
 ---
 
@@ -363,7 +363,7 @@ cd QuSud
 ### 2. Install Python dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 ```
 
 ### 3. Install frontend dependencies
@@ -373,11 +373,10 @@ cd frontend
 npm install
 ```
 
-### 4. Run the backend
+### 4. Run the backend (from the repository root)
 
 ```bash
-cd backend
-uvicorn main:app --reload
+uvicorn backend.main:app --reload
 ```
 
 ### 5. Run the frontend
@@ -386,6 +385,8 @@ uvicorn main:app --reload
 cd frontend
 npm start
 ```
+
+The frontend only draws the game; puzzles, solvers and scoring all run in the Python backend at `http://localhost:8000`. Start the backend first, otherwise the game shows "The game server did not respond".
 
 ---
 
