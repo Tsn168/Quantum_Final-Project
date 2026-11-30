@@ -81,6 +81,11 @@ def grover_payload(quantum_result: dict, empty_cells: int, board_size: int = 4) 
     Combines the *theoretical* comparison (N vs √N for this search space)
     with the *measured* cost the solver actually reported, so the screen can
     show both without conflating them.
+
+    With `empty_cells == 0` the race has not produced a search space yet
+    (no `/solve` call, or the solver did not report its cells). The numbers
+    are still returned but no headline is built — a "1 vs 1, 1.0×" claim
+    would be meaningless.
     """
     cost = grover_cost(empty_cells, board_size)
     measured = (quantum_result or {}).get("search_cost", {}).get("value")
@@ -91,12 +96,16 @@ def grover_payload(quantum_result: dict, empty_cells: int, board_size: int = 4) 
         "measured_matches_theory": (
             measured is not None and int(measured) == cost.quantum_searches
         ),
-        "headline": (
-            f"Grover needed {cost.quantum_searches} oracle calls for "
+    })
+    if empty_cells > 0:
+        payload["headline"] = (
+            f"Grover needed {cost.quantum_searches} oracle "
+            f"{'call' if cost.quantum_searches == 1 else 'calls'} for "
             f"{cost.search_space} possible boards; brute force needs "
             f"{cost.brute_force_searches}. That is {cost.speedup:.1f}× fewer searches."
-        ),
-    })
+        )
+    else:
+        payload["headline"] = "Grover has not searched this board yet."
     return payload
 
 

@@ -45,6 +45,15 @@ class GroverCostTests(unittest.TestCase):
         self.assertIsNone(payload["measured_searches"])
         self.assertFalse(payload["measured_matches_theory"])
 
+    def test_payload_without_a_search_does_not_claim_a_speedup(self):
+        payload = cost.grover_payload({}, 0)
+        self.assertNotIn("1.0×", payload["headline"])
+        self.assertEqual(payload["headline"], "Grover has not searched this board yet.")
+
+    def test_a_single_oracle_call_reads_naturally(self):
+        payload = cost.grover_payload({}, 1)
+        self.assertIn("1 oracle call for 4", payload["headline"])
+
 
 class ApproximationRatioTests(unittest.TestCase):
     def test_a_distribution_on_the_optimum_scores_one(self):
