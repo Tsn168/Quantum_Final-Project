@@ -1,5 +1,3 @@
-"""Validation helpers for 4x4 and 9x9 Sudoku boards."""
-
 from collections.abc import Sequence
 
 
