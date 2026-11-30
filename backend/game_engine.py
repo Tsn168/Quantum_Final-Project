@@ -37,9 +37,9 @@ QUANTUM_TIMEOUT_S = {
 }
 
 # Grover's cost grows as sqrt(4^blanks); generated Easy boards have 6-9 blanks,
-# which is too large for the simulator. Cells beyond this limit are pre-filled
-# by the classical solver (the same hybrid idea QAOA uses on Hard) and the
-# result reports exactly which cells Grover searched.
+# which is too large for a live race. grover.run() searches at most this many
+# cells and completes the rest classically (the same hybrid idea QAOA uses on
+# Hard); the result reports exactly which cells Grover searched.
 GROVER_MAX_BLANKS = int(os.getenv("QUSUD_GROVER_MAX_BLANKS", "3"))
 
 HISTOGRAM_BARS = 16
@@ -92,27 +92,14 @@ def parse_grover_counts(
 
 # ── Quantum worker (runs in a child process) ─────────────────────────────────
 
-def _grover_subproblem(board: list[list[int]]) -> tuple[list[list[int]], list[tuple[int, int]]]:
-    """Leave at most GROVER_MAX_BLANKS cells empty; fill the rest classically."""
-    blanks = empty_cells(board)
-    if len(blanks) <= GROVER_MAX_BLANKS:
-        return board, []
-    filled = classical_solve(board)["solution"]
-    sub_board = [row[:] for row in board]
-    prefilled = blanks[GROVER_MAX_BLANKS:]
-    for r, c in prefilled:
-        sub_board[r][c] = filled[r][c]
-    return sub_board, prefilled
-
-
 def _run_grover(board: list[list[int]]) -> dict:
     _quantum_import_path()
     import grover
 
-    sub_board, prefilled = _grover_subproblem(board)
-    raw = grover.run(sub_board)
-    raw["searched_cells"] = empty_cells(sub_board)
-    raw["prefilled_cells"] = prefilled
+    raw = grover.run(board, max_cells=GROVER_MAX_BLANKS)
+    searched = [tuple(cell) for cell in raw.get("sub_cells", [])]
+    raw["searched_cells"] = searched
+    raw["prefilled_cells"] = [cell for cell in empty_cells(board) if cell not in searched]
     return raw
 
 
@@ -190,6 +177,8 @@ def classical_result(raw: dict, givens, answer, time_ms: float) -> dict:
 
 
 def grover_result(raw: dict, givens, answer, time_ms: float) -> dict:
+    if raw.get("status", "done") != "done":
+        return did_not_finish("quantum", "grover", raw.get("reason") or "error", time_ms, "oracle_calls")
     solution, histogram = parse_grover_counts(raw["measurement_counts"], raw["searched_cells"])
     return {
         "player": "quantum",
@@ -215,18 +204,20 @@ def grover_result(raw: dict, givens, answer, time_ms: float) -> dict:
 
 
 def qaoa_result(raw: dict, givens, answer, time_ms: float) -> dict:
-    # qaoa.py is still being written; accept either its planned raw keys or a
-    # contract-shaped SolverResult so the backend does not need changes later.
+    # qaoa.run() returns a contract-shaped SolverResult plus flat fields.
+    # QAOA may honestly fail ("no valid completion"); keep its cost history so
+    # the results screen can still show the optimizer's landscape.
     quantum = raw.get("quantum") or {}
-    solution = raw["solution"]
+    solution = raw.get("solution")
+    status = raw.get("status", "done")
     evaluations = raw.get("circuit_evaluations", raw.get("search_cost", {}).get("value", 0))
     return {
         "player": "quantum",
         "algorithm": "qaoa",
-        "status": "done",
-        "reason": None,
+        "status": status,
+        "reason": raw.get("reason") if status != "done" else None,
         "solution": solution,
-        "correct": solution == answer and is_valid_solution(givens, solution),
+        "correct": solution is not None and solution == answer and is_valid_solution(givens, solution),
         "time_ms": time_ms,
         "search_cost": {"metric": "circuit_evaluations", "value": evaluations},
         "quantum": {

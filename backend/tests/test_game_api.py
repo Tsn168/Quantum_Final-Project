@@ -102,6 +102,18 @@ class GameApiTests(unittest.TestCase):
         self.assertEqual(race["quantum"]["status"], "did_not_finish")
         self.assertTrue(race["classical"]["correct"])
 
+    def test_quantum_solver_failure_is_reported_not_marked_done(self):
+        for level, algorithm in (("easy", "grover"), ("hard", "qaoa")):
+            game = self.new_game(level)
+            raw = {"status": "did_not_finish", "reason": "no valid completion", "solution": None,
+                   "measurement_counts": {}, "searched_cells": [], "prefilled_cells": [],
+                   "circuit_evaluations": 40, "cost_history": [3.0, 1.0]}
+            with mock.patch.object(game_engine, "run_quantum_process", return_value=("ok", raw)):
+                quantum = self.client.post(f"/game/{game['game_id']}/solve").json()["quantum"]
+            self.assertEqual((quantum["algorithm"], quantum["status"]), (algorithm, "did_not_finish"))
+            self.assertEqual(quantum["reason"], "no valid completion")
+            self.assertFalse(quantum["correct"])
+
     def test_solving_twice_joins_the_same_race(self):
         game = self.new_game("easy")
         with mock.patch.object(game_engine, "run_quantum_process", return_value=("timeout", None)) as run:
