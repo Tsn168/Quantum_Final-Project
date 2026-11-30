@@ -2,13 +2,14 @@
 // Owner: Reach
 // The only place the frontend talks to the backend. Shapes follow docs/api-contract.md.
 //
-// Uses the mock (src/api/mock.js) until the backend is ready.
-// To use the real backend:   REACT_APP_USE_MOCK=false npm start
+// Talks to the real FastAPI backend by default, so the backend must be running:
+//   uvicorn backend.main:app --reload        (from the repository root)
+// Offline demo with the fake backend in src/api/mock.js:   npm run start:mock
 // Backend URL (optional):    REACT_APP_API_URL=http://localhost:8000
 
 import * as mock from './mock';
 
-const USE_MOCK = process.env.REACT_APP_USE_MOCK !== 'false';
+const USE_MOCK = process.env.REACT_APP_USE_MOCK === 'true';
 const API_URL  = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
 async function request(path, options = {}) {

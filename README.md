@@ -363,7 +363,7 @@ cd QuSud
 ### 2. Install Python dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 ```
 
 ### 3. Install frontend dependencies
@@ -373,11 +373,10 @@ cd frontend
 npm install
 ```
 
-### 4. Run the backend
+### 4. Run the backend (from the repository root)
 
 ```bash
-cd backend
-uvicorn main:app --reload
+uvicorn backend.main:app --reload
 ```
 
 ### 5. Run the frontend
@@ -386,6 +385,8 @@ uvicorn main:app --reload
 cd frontend
 npm start
 ```
+
+The frontend talks to the backend at `http://localhost:8000`, so start the backend first; otherwise the game shows "The game server did not respond". For an offline demo without the backend, run `npm run start:mock` instead.
 
 ---
 
