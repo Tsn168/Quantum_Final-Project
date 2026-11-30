@@ -20,11 +20,13 @@
 #   far more efficient than fixed-width binary and has no out-of-range
 #   codes.
 #
-# Cost Hamiltonian (minimal version, Rayu may replace/extend):
+# Cost Hamiltonian (Rayu — quantum/qaoa_hamiltonian.py):
 #   C(z) = ONEHOT_PENALTY · [cell does not have exactly one |1>]
 #        + CONFLICT       · [two sub-cells in the same group share a digit]
 # C is diagonal in the computational basis, so the problem unitary is a
-# phase separator DiagonalGate(exp(-i·gamma·C(z))).
+# phase separator DiagonalGate(exp(-i·gamma·C(z))). The Hamiltonian itself
+# lives in qaoa_hamiltonian.py (built, scored, and exhaustively verified
+# there by verify_hamiltonian.py); this file only drives the ansatz.
 
 from __future__ import annotations
 
@@ -38,11 +40,10 @@ from scipy.optimize import minimize
 
 try:                                     # imported as a package (backend)
     from . import sudoku_utils
+    from .qaoa_hamiltonian import (CONFLICT, ONEHOT_PENALTY, build_hamiltonian)
 except ImportError:                      # run as a flat script (quantum/)
     import sudoku_utils
-
-ONEHOT_PENALTY = 10.0    # cell must have exactly one |1>
-CONFLICT       = 10.0    # two cells in the same group cannot share a digit
+    from qaoa_hamiltonian import CONFLICT, ONEHOT_PENALTY, build_hamiltonian
 
 DEFAULT_MAX_CELLS   = 4    # at most 4 cells in the sub-problem
 DEFAULT_QUBIT_BUDGET = 20  # cap on total one-hot qubits
@@ -123,47 +124,70 @@ def build_cost(sub, size):
     """
     Return (cost, offsets, n_qubits) for every basis state.
 
-    `offsets[i] = (start_qubit, m_i)` locates cell i's one-hot block.
+    Thin wrapper over `qaoa_hamiltonian.build_hamiltonian` so the ansatz,
+    the optimizer, and `verify_hamiltonian.py` all score states with the same
+    object. `offsets[i] = (start_qubit, m_i)` locates cell i's one-hot block.
     """
-    offsets, total = [], 0
-    for _, cand in sub:
-        offsets.append((total, len(cand)))
-        total += len(cand)
-    n = total
-    states = np.arange(1 << n, dtype=np.int64)
-
-    cost = np.zeros(1 << n, dtype=np.float64)
-    for start, m in offsets:
-        popcount = np.zeros(1 << n, dtype=np.int16)
-        for bit in range(m):
-            popcount += ((states >> (start + bit)) & 1).astype(np.int16)
-        cost[popcount != 1] += ONEHOT_PENALTY
-
-    cells = [cell for cell, _ in sub]
-    cands = [cand for _, cand in sub]
-    for i in range(len(cells)):
-        for j in range(i + 1, len(cells)):
-            if not sudoku_utils.shares_group(size, cells[i], cells[j]):
-                continue
-            si, sj = offsets[i][0], offsets[j][0]
-            for digit in set(cands[i]) & set(cands[j]):
-                bi = si + cands[i].index(digit)
-                bj = sj + cands[j].index(digit)
-                both = (((states >> bi) & 1) == 1) & (((states >> bj) & 1) == 1)
-                cost[both] += CONFLICT
-
-    return cost, offsets, n
+    hamiltonian = build_hamiltonian(sub, size)
+    return hamiltonian.cost_table(), hamiltonian.offsets, hamiltonian.n_qubits
 
 
 # ── Ansatz & evolution ────────────────────────────────────────────────────────
 
-def build_ansatz(n_qubits, cost, gammas, betas):
-    """The parameterized p-layer circuit (phase separator + Rx mixer)."""
+def build_ansatz(n_qubits, cost, gammas, betas, offsets=None):
+    """
+    The parameterized p-layer circuit (phase separator + Rx mixer).
+
+    `offsets` (the (start, size) blocks returned by `build_cost`) prepares the
+    one-hot initial state `init_onehot` optimized from. Without it the circuit
+    starts from a uniform superposition over *all* 2^n states, which is a
+    different distribution from the one the angles were fitted on — so pass
+    it whenever the circuit is meant to reproduce `optimize`'s result.
+    """
     qc = QuantumCircuit(n_qubits)
-    qc.h(range(n_qubits))
+    if offsets is None:
+        qc.h(range(n_qubits))
+    else:
+        _append_onehot_preparation(qc, offsets)
     for gamma, beta in zip(gammas, betas):
         qc.append(DiagonalGate(np.exp(-1j * gamma * cost)), range(n_qubits))
         for qubit in range(n_qubits):
+            qc.rx(2.0 * beta, qubit)
+    return qc
+
+
+def _append_onehot_preparation(circuit, offsets) -> None:
+    """One W state per block: uniform over the valid one-hot subspaces."""
+    from math import acos, sqrt
+
+    for start, size in offsets:
+        qubits = list(range(start, start + size))
+        if size == 1:
+            circuit.x(qubits[0])
+            continue
+        circuit.x(qubits[0])
+        for step in range(1, size):
+            theta = 2.0 * acos(sqrt(1.0 / (size - step + 1)))
+            circuit.cry(theta, qubits[step - 1], qubits[step])
+            circuit.cx(qubits[step], qubits[step - 1])
+
+
+def build_ansatz_decomposed(sub, size, gammas, betas):
+    """
+    The same QAOA ansatz, but every gate is hardware-decomposable.
+
+    Used by the noise experiments: `build_ansatz` keeps the cost operator in
+    one opaque DiagonalGate, which a noise model cannot enter, so a “noisy”
+    run of it is silently ideal. Here the phase separator is a CX ladder per
+    Pauli term and the initial state is prepared as gates, so gate errors
+    actually apply. `verify_hamiltonian.py` proves the expansion is exact.
+    """
+    hamiltonian = build_hamiltonian(sub, size)
+    qc = QuantumCircuit(hamiltonian.n_qubits)
+    hamiltonian.append_preparation(qc)
+    for gamma, beta in zip(gammas, betas):
+        hamiltonian.append_phase_separator(qc, gamma)
+        for qubit in range(hamiltonian.n_qubits):
             qc.rx(2.0 * beta, qubit)
     return qc
 
@@ -345,11 +369,13 @@ def run(board, box=None, mode='ideal', p=DEFAULT_P, max_cells=DEFAULT_MAX_CELLS,
 
     c_opt, c_worst = float(cost.min()), float(cost.max())
     expected = float(prob @ cost)
+    # Approximation ratio: 1 means the distribution sits on the optimal
+    # (zero-cost) sub-assignments; 0 means it is no better than random.
     ratio = 1.0 if c_worst - c_opt < 1e-9 else max(
         0.0, min(1.0, (c_worst - expected) / (c_worst - c_opt)))
     feasible_prob = float(prob[cost <= c_opt + 1e-6].sum())
 
-    depth = build_ansatz(n, cost, np.zeros(p), np.zeros(p)).depth()
+    depth = build_ansatz(n, cost, np.zeros(p), np.zeros(p), offsets).depth()
     counts = _sample_counts(prob, shots, seed)
     elapsed_ms = (perf_counter() - started) * 1000.0
 

@@ -153,18 +153,18 @@ Each member owns one primary module **and** one quantum coding task — everyone
 
 **QAOA — Hard 9 × 9 (Hamiltonian)**
 
-- [ ] Formulate the sub-problem as a cost Hamiltonian penalizing constraint violations (`quantum/qaoa.py` — shared with Somnang)
-- [ ] Verify the Hamiltonian scores valid boards lower than invalid ones before Somnang plugs in the ansatz
+- [x] Formulate the sub-problem as a cost Hamiltonian penalizing constraint violations (`quantum/qaoa_hamiltonian.py` — shared with Somnang)
+- [x] Verify the Hamiltonian scores valid boards lower than invalid ones before Somnang plugs in the ansatz (`quantum/verify_hamiltonian.py`, exhaustive over all 2ⁿ states)
 
 **Benchmarking & Experiments**
 
-- [ ] Build the benchmark harness: capture time, correctness, and search/optimization cost for all three players (`benchmarks/`)
-- [ ] Compute the Grover search-cost comparison (√N vs N) and format it for the results screen
-- [ ] Compute the QAOA approximation ratio vs classical solver for Hard results
-- [ ] Run **Experiment 1 – Ideal**: Qiskit Aer statevector, no noise — baseline for both algorithms
-- [ ] Run **Experiment 2 – Noisy**: FakeKolkata — record degradation in solution quality
-- [ ] Run **Experiment 3 – Mitigated**: Mitiq zero-noise extrapolation — measure recovery
-- [ ] Produce the **scaling figure**: oracle calls / QAOA evaluations vs problem size (4×4 → 9×9 → 16×16) with hardware-limit line
+- [x] Build the benchmark harness: capture time, correctness, and search/optimization cost for all three players (`benchmarks/harness.py`)
+- [x] Compute the Grover search-cost comparison (√N vs N) and format it for the results screen (`benchmarks/cost.py` → `GET /game/{id}/comparison`)
+- [x] Compute the QAOA approximation ratio vs classical solver for Hard results (`benchmarks/cost.py`)
+- [x] Run **Experiment 1 – Ideal**: Qiskit Aer statevector, no noise — baseline for both algorithms (`quantum/experiments/ideal.py`)
+- [x] Run **Experiment 2 – Noisy**: FakeKolkata — record degradation in solution quality (`quantum/experiments/noisy.py`)
+- [x] Run **Experiment 3 – Mitigated**: Mitiq zero-noise extrapolation — measure recovery (`quantum/experiments/mitigated.py`)
+- [x] Produce the **scaling figure**: oracle calls / QAOA evaluations vs problem size (4×4 → 9×9 → 16×16) with hardware-limit line (`quantum/experiments/scaling.py` → `docs/figures/scaling.svg`)
 
 ---
 
@@ -320,12 +320,16 @@ QuSud/
 ├── quantum/                    # Quantum algorithms (Somnang + Rayu + Nike)
 │   ├── grover.py               # Grover solver — Easy 4×4           (Somnang)
 │   ├── qaoa.py                 # QAOA solver — Hard 9×9 sub-problem  (Somnang + Rayu)
+│   ├── qaoa_hamiltonian.py     # cost Hamiltonian, scoring + Pauli form (Rayu)
 │   ├── encoder.py              # board → qubit / Hamiltonian encoding (Nike)
+│   ├── verify_hamiltonian.py   # exhaustive proof the Hamiltonian is exact (Rayu)
 │   └── experiments/            # Noise experiments                   (Rayu)
-│       ├── ideal.py
-│       ├── noisy.py
-│       ├── mitigated.py
-│       └── scaling.py
+│       ├── noise.py            # FakeKolkata calibration → Aer noise model
+│       ├── ideal.py            # Experiment 1 — ideal baseline
+│       ├── noisy.py            # Experiment 2 — noisy degradation
+│       ├── mitigated.py        # Experiment 3 — Mitiq ZNE recovery
+│       ├── scaling.py          # scaling figure + hardware limit
+│       └── run_all.py          # runs all four, writes docs/experiments.md
 ├── classical_ml/               # Classical player (Nike)
 │   ├── model.py
 │   └── constraint_check.py
@@ -333,6 +337,9 @@ QuSud/
 │   ├── generator.py            # generate_puzzle(difficulty) → { givens, solution }
 │   └── validator.py            # confirm unique solution
 ├── benchmarks/                 # Comparison harness (Rayu)
+│   ├── harness.py              # three players on fresh puzzles → JSON report
+│   └── cost.py                 # √N-vs-N and approximation-ratio payloads
+├── docs/                       # api-contract, experiments.md, figures/
 ├── README.md
 └── requirements.txt
 ```

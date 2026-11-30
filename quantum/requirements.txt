@@ -1,0 +1,17 @@
+# Quantum stack — only needed to run the solvers and the experiments.
+#
+# The backend (FastAPI) never imports Qiskit: it runs the solvers in a child
+# process. Install these to run grover.py, qaoa.py, practice.py, the
+# verification scripts, and everything in quantum/experiments/.
+#
+#   python -m venv .venv
+#   .venv/bin/pip install -r quantum/requirements.txt
+#
+# qiskit-ibm-runtime is not imported by the solvers; it is where the
+# FakeKolkata calibration used by Experiment 2 lives.
+qiskit>=2.0
+qiskit-aer>=0.17
+qiskit-ibm-runtime>=0.30
+mitiq>=0.40
+numpy>=1.26
+scipy>=1.11

@@ -220,6 +220,12 @@ def qaoa_result(raw: dict, givens, answer, time_ms: float) -> dict:
         "correct": solution is not None and solution == answer and is_valid_solution(givens, solution),
         "time_ms": time_ms,
         "search_cost": {"metric": "circuit_evaluations", "value": evaluations},
+        # QAOA's quality data (Rayu, benchmarks/cost.py): the ratio says how
+        # good the distribution was, the sub-problem says what it optimized.
+        "sub_cells": raw.get("sub_cells"),
+        "sub_values": raw.get("sub_values"),
+        "optimal_cost": raw.get("optimal_cost"),
+        "feasible_probability": raw.get("feasible_probability"),
         "quantum": {
             "mode": quantum.get("mode", raw.get("mode", "ideal")),
             "qubits": raw.get("qubits", quantum.get("qubits")),

@@ -1,0 +1,1642 @@
+{
+  "generated_at": "2026-11-30T17:02:33",
+  "settings": {
+    "shots": 2048,
+    "instances": 4
+  },
+  "experiment_1": {
+    "grover": {
+      "experiment": "1-ideal",
+      "algorithm": "grover",
+      "level": "easy",
+      "mode": "ideal",
+      "qubits": 44,
+      "circuit_depth": 202,
+      "search_space": 4,
+      "oracle_calls": 1,
+      "shots": 2048,
+      "p_correct": 1.0,
+      "top_bitstring": "01100011001101101000110111011000",
+      "top_board_correct": true,
+      "top_share": 1.0,
+      "distinct_outcomes": 1
+    },
+    "qaoa": [
+      {
+        "experiment": "1-ideal",
+        "algorithm": "qaoa",
+        "level": "hard",
+        "mode": "ideal",
+        "qubits": 9,
+        "circuit_depth": 89,
+        "circuit_evaluations": 167,
+        "p": 2,
+        "shots": 2048,
+        "sub_cells": [
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "sub_digits": [
+          7,
+          5,
+          2,
+          6
+        ],
+        "top_bitstring": "000111100",
+        "top_is_true_answer": false,
+        "p_true_answer": 0.0771484375,
+        "exact": {
+          "expected_cost": 10.833428050309385,
+          "approximation_ratio": 0.8645821493711328,
+          "feasible_probability": 0.16668076523507971
+        },
+        "expected_cost": 10.869140625,
+        "approximation_ratio": 0.8641357421875,
+        "feasible_probability": 0.15185546875
+      },
+      {
+        "experiment": "1-ideal",
+        "algorithm": "qaoa",
+        "level": "hard",
+        "mode": "ideal",
+        "qubits": 9,
+        "circuit_depth": 80,
+        "circuit_evaluations": 167,
+        "p": 2,
+        "shots": 2048,
+        "sub_cells": [
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            7,
+            8
+          ]
+        ],
+        "sub_digits": [
+          5,
+          7,
+          3,
+          2
+        ],
+        "top_bitstring": "010100011",
+        "top_is_true_answer": false,
+        "p_true_answer": 0.05859375,
+        "exact": {
+          "expected_cost": 14.99070962082142,
+          "approximation_ratio": 0.8500929037917858,
+          "feasible_probability": 0.0631501818477973
+        },
+        "expected_cost": 14.9853515625,
+        "approximation_ratio": 0.850146484375,
+        "feasible_probability": 0.05859375
+      },
+      {
+        "experiment": "1-ideal",
+        "algorithm": "qaoa",
+        "level": "hard",
+        "mode": "ideal",
+        "qubits": 11,
+        "circuit_depth": 98,
+        "circuit_evaluations": 203,
+        "p": 2,
+        "shots": 2048,
+        "sub_cells": [
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            6,
+            5
+          ]
+        ],
+        "sub_digits": [
+          5,
+          2,
+          9,
+          7
+        ],
+        "top_bitstring": "01100100010",
+        "top_is_true_answer": false,
+        "p_true_answer": 0.02685546875,
+        "exact": {
+          "expected_cost": 18.990360881679308,
+          "approximation_ratio": 0.8882919948136512,
+          "feasible_probability": 0.043059570451806806
+        },
+        "expected_cost": 18.623046875,
+        "approximation_ratio": 0.8904526654411765,
+        "feasible_probability": 0.0517578125
+      },
+      {
+        "experiment": "1-ideal",
+        "algorithm": "qaoa",
+        "level": "hard",
+        "mode": "ideal",
+        "qubits": 9,
+        "circuit_depth": 82,
+        "circuit_evaluations": 186,
+        "p": 2,
+        "shots": 2048,
+        "sub_cells": [
+          [
+            0,
+            8
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "sub_digits": [
+          3,
+          8,
+          5,
+          2
+        ],
+        "top_bitstring": "100011010",
+        "top_is_true_answer": false,
+        "p_true_answer": 0.06298828125,
+        "exact": {
+          "expected_cost": 15.000001145566412,
+          "approximation_ratio": 0.8499999885443359,
+          "feasible_probability": 0.06249999480562936
+        },
+        "expected_cost": 15.146484375,
+        "approximation_ratio": 0.84853515625,
+        "feasible_probability": 0.06298828125
+      }
+    ],
+    "instances": [
+      {
+        "seed": 1,
+        "sub": [
+          [
+            [
+              6,
+              6
+            ],
+            [
+              5,
+              6,
+              7
+            ]
+          ],
+          [
+            [
+              7,
+              6
+            ],
+            [
+              5
+            ]
+          ],
+          [
+            [
+              7,
+              7
+            ],
+            [
+              2
+            ]
+          ],
+          [
+            [
+              8,
+              8
+            ],
+            [
+              2,
+              5,
+              6,
+              7
+            ]
+          ]
+        ],
+        "n_qubits": 9,
+        "evaluations": 167,
+        "answer_digits": [
+          7,
+          5,
+          2,
+          6
+        ],
+        "exact": {
+          "expected_cost": 10.833428050309385,
+          "approximation_ratio": 0.8645821493711328,
+          "feasible_probability": 0.16668076523507971
+        }
+      },
+      {
+        "seed": 2,
+        "sub": [
+          [
+            [
+              7,
+              1
+            ],
+            [
+              5
+            ]
+          ],
+          [
+            [
+              7,
+              2
+            ],
+            [
+              2,
+              7
+            ]
+          ],
+          [
+            [
+              7,
+              3
+            ],
+            [
+              2,
+              3,
+              5,
+              7
+            ]
+          ],
+          [
+            [
+              7,
+              8
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        ],
+        "n_qubits": 9,
+        "evaluations": 167,
+        "answer_digits": [
+          5,
+          7,
+          3,
+          2
+        ],
+        "exact": {
+          "expected_cost": 14.99070962082142,
+          "approximation_ratio": 0.8500929037917858,
+          "feasible_probability": 0.0631501818477973
+        }
+      },
+      {
+        "seed": 3,
+        "sub": [
+          [
+            [
+              6,
+              0
+            ],
+            [
+              5,
+              7,
+              9
+            ]
+          ],
+          [
+            [
+              6,
+              1
+            ],
+            [
+              2,
+              5,
+              7,
+              9
+            ]
+          ],
+          [
+            [
+              6,
+              4
+            ],
+            [
+              7,
+              9
+            ]
+          ],
+          [
+            [
+              6,
+              5
+            ],
+            [
+              7,
+              9
+            ]
+          ]
+        ],
+        "n_qubits": 11,
+        "evaluations": 203,
+        "answer_digits": [
+          5,
+          2,
+          9,
+          7
+        ],
+        "exact": {
+          "expected_cost": 18.990360881679308,
+          "approximation_ratio": 0.8882919948136512,
+          "feasible_probability": 0.043059570451806806
+        }
+      },
+      {
+        "seed": 4,
+        "sub": [
+          [
+            [
+              0,
+              8
+            ],
+            [
+              3,
+              8
+            ]
+          ],
+          [
+            [
+              3,
+              8
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          [
+            [
+              5,
+              8
+            ],
+            [
+              2,
+              3,
+              5,
+              8
+            ]
+          ],
+          [
+            [
+              8,
+              8
+            ],
+            [
+              2
+            ]
+          ]
+        ],
+        "n_qubits": 9,
+        "evaluations": 186,
+        "answer_digits": [
+          3,
+          8,
+          5,
+          2
+        ],
+        "exact": {
+          "expected_cost": 15.000001145566412,
+          "approximation_ratio": 0.8499999885443359,
+          "feasible_probability": 0.06249999480562936
+        }
+      }
+    ]
+  },
+  "experiment_2": {
+    "device": "FakeKolkata (calibration snapshot) (27 qubits): 1q=3.22e-04  2q=0.0109  readout=0.0122  T1=121.0us  T2=29.2us",
+    "grover": {
+      "ideal": {
+        "experiment": "1-ideal",
+        "algorithm": "grover",
+        "level": "easy",
+        "mode": "ideal",
+        "qubits": 44,
+        "circuit_depth": 202,
+        "search_space": 4,
+        "oracle_calls": 1,
+        "shots": 2048,
+        "p_correct": 1.0,
+        "top_bitstring": "01100011001101101000110111011000",
+        "top_board_correct": true,
+        "top_share": 1.0,
+        "distinct_outcomes": 1
+      },
+      "noisy": {
+        "experiment": "2-noisy",
+        "algorithm": "grover",
+        "level": "easy",
+        "mode": "noisy",
+        "qubits": 44,
+        "circuit_depth": 202,
+        "search_space": 4,
+        "oracle_calls": 1,
+        "shots": 2048,
+        "p_correct": 0.14697265625,
+        "top_bitstring": "01100011001101101000110111011000",
+        "top_board_correct": true,
+        "top_share": 0.14697265625,
+        "distinct_outcomes": 369
+      }
+    },
+    "qaoa": {
+      "ideal": [
+        {
+          "experiment": "1-ideal",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "ideal",
+          "qubits": 9,
+          "circuit_depth": 89,
+          "circuit_evaluations": 167,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "sub_digits": [
+            7,
+            5,
+            2,
+            6
+          ],
+          "top_bitstring": "000111100",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.0771484375,
+          "exact": {
+            "expected_cost": 10.833428050309385,
+            "approximation_ratio": 0.8645821493711328,
+            "feasible_probability": 0.16668076523507971
+          },
+          "expected_cost": 10.869140625,
+          "approximation_ratio": 0.8641357421875,
+          "feasible_probability": 0.15185546875
+        },
+        {
+          "experiment": "1-ideal",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "ideal",
+          "qubits": 9,
+          "circuit_depth": 80,
+          "circuit_evaluations": 167,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              7,
+              1
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              7,
+              3
+            ],
+            [
+              7,
+              8
+            ]
+          ],
+          "sub_digits": [
+            5,
+            7,
+            3,
+            2
+          ],
+          "top_bitstring": "010100011",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.05859375,
+          "exact": {
+            "expected_cost": 14.99070962082142,
+            "approximation_ratio": 0.8500929037917858,
+            "feasible_probability": 0.0631501818477973
+          },
+          "expected_cost": 14.9853515625,
+          "approximation_ratio": 0.850146484375,
+          "feasible_probability": 0.05859375
+        },
+        {
+          "experiment": "1-ideal",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "ideal",
+          "qubits": 11,
+          "circuit_depth": 98,
+          "circuit_evaluations": 203,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              6,
+              0
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ]
+          ],
+          "sub_digits": [
+            5,
+            2,
+            9,
+            7
+          ],
+          "top_bitstring": "01100100010",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.02685546875,
+          "exact": {
+            "expected_cost": 18.990360881679308,
+            "approximation_ratio": 0.8882919948136512,
+            "feasible_probability": 0.043059570451806806
+          },
+          "expected_cost": 18.623046875,
+          "approximation_ratio": 0.8904526654411765,
+          "feasible_probability": 0.0517578125
+        },
+        {
+          "experiment": "1-ideal",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "ideal",
+          "qubits": 9,
+          "circuit_depth": 82,
+          "circuit_evaluations": 186,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              0,
+              8
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              5,
+              8
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "sub_digits": [
+            3,
+            8,
+            5,
+            2
+          ],
+          "top_bitstring": "100011010",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.06298828125,
+          "exact": {
+            "expected_cost": 15.000001145566412,
+            "approximation_ratio": 0.8499999885443359,
+            "feasible_probability": 0.06249999480562936
+          },
+          "expected_cost": 15.146484375,
+          "approximation_ratio": 0.84853515625,
+          "feasible_probability": 0.06298828125
+        }
+      ],
+      "noisy": [
+        {
+          "experiment": "2-noisy",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "noisy",
+          "qubits": 9,
+          "circuit_depth": 89,
+          "circuit_evaluations": 167,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "sub_digits": [
+            7,
+            5,
+            2,
+            6
+          ],
+          "top_bitstring": "100011001",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.03955078125,
+          "exact": {
+            "expected_cost": 10.833428050309385,
+            "approximation_ratio": 0.8645821493711328,
+            "feasible_probability": 0.16668076523507971
+          },
+          "expected_cost": 19.6044921875,
+          "approximation_ratio": 0.75494384765625,
+          "feasible_probability": 0.07763671875
+        },
+        {
+          "experiment": "2-noisy",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "noisy",
+          "qubits": 9,
+          "circuit_depth": 80,
+          "circuit_evaluations": 167,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              7,
+              1
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              7,
+              3
+            ],
+            [
+              7,
+              8
+            ]
+          ],
+          "sub_digits": [
+            5,
+            7,
+            3,
+            2
+          ],
+          "top_bitstring": "011000101",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.03125,
+          "exact": {
+            "expected_cost": 14.99070962082142,
+            "approximation_ratio": 0.8500929037917858,
+            "feasible_probability": 0.0631501818477973
+          },
+          "expected_cost": 23.5009765625,
+          "approximation_ratio": 0.764990234375,
+          "feasible_probability": 0.03125
+        },
+        {
+          "experiment": "2-noisy",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "noisy",
+          "qubits": 11,
+          "circuit_depth": 98,
+          "circuit_evaluations": 203,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              6,
+              0
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ]
+          ],
+          "sub_digits": [
+            5,
+            2,
+            9,
+            7
+          ],
+          "top_bitstring": "10011000001",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.00390625,
+          "exact": {
+            "expected_cost": 18.990360881679308,
+            "approximation_ratio": 0.8882919948136512,
+            "feasible_probability": 0.043059570451806806
+          },
+          "expected_cost": 32.6318359375,
+          "approximation_ratio": 0.8080480238970589,
+          "feasible_probability": 0.00732421875
+        },
+        {
+          "experiment": "2-noisy",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "noisy",
+          "qubits": 9,
+          "circuit_depth": 82,
+          "circuit_evaluations": 186,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              0,
+              8
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              5,
+              8
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "sub_digits": [
+            3,
+            8,
+            5,
+            2
+          ],
+          "top_bitstring": "110000110",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.0302734375,
+          "exact": {
+            "expected_cost": 15.000001145566412,
+            "approximation_ratio": 0.8499999885443359,
+            "feasible_probability": 0.06249999480562936
+          },
+          "expected_cost": 23.7548828125,
+          "approximation_ratio": 0.762451171875,
+          "feasible_probability": 0.0302734375
+        }
+      ]
+    },
+    "suite": [
+      {
+        "seed": 1,
+        "n_qubits": 9,
+        "sub": [
+          [
+            [
+              6,
+              6
+            ],
+            [
+              5,
+              6,
+              7
+            ]
+          ],
+          [
+            [
+              7,
+              6
+            ],
+            [
+              5
+            ]
+          ],
+          [
+            [
+              7,
+              7
+            ],
+            [
+              2
+            ]
+          ],
+          [
+            [
+              8,
+              8
+            ],
+            [
+              2,
+              5,
+              6,
+              7
+            ]
+          ]
+        ],
+        "gammas": [
+          0.4586990019834833,
+          1.8794836964541692
+        ],
+        "betas": [
+          1.550201546051712,
+          1.5924638007788716
+        ]
+      },
+      {
+        "seed": 2,
+        "n_qubits": 9,
+        "sub": [
+          [
+            [
+              7,
+              1
+            ],
+            [
+              5
+            ]
+          ],
+          [
+            [
+              7,
+              2
+            ],
+            [
+              2,
+              7
+            ]
+          ],
+          [
+            [
+              7,
+              3
+            ],
+            [
+              2,
+              3,
+              5,
+              7
+            ]
+          ],
+          [
+            [
+              7,
+              8
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        ],
+        "gammas": [
+          0.19504402538204302,
+          1.2508605511709316
+        ],
+        "betas": [
+          1.7412947112102504,
+          1.4008147477293633
+        ]
+      },
+      {
+        "seed": 3,
+        "n_qubits": 11,
+        "sub": [
+          [
+            [
+              6,
+              0
+            ],
+            [
+              5,
+              7,
+              9
+            ]
+          ],
+          [
+            [
+              6,
+              1
+            ],
+            [
+              2,
+              5,
+              7,
+              9
+            ]
+          ],
+          [
+            [
+              6,
+              4
+            ],
+            [
+              7,
+              9
+            ]
+          ],
+          [
+            [
+              6,
+              5
+            ],
+            [
+              7,
+              9
+            ]
+          ]
+        ],
+        "gammas": [
+          2.589162320059421,
+          1.252662498570325
+        ],
+        "betas": [
+          2.245916959463344,
+          0.8926088243791529
+        ]
+      },
+      {
+        "seed": 4,
+        "n_qubits": 9,
+        "sub": [
+          [
+            [
+              0,
+              8
+            ],
+            [
+              3,
+              8
+            ]
+          ],
+          [
+            [
+              3,
+              8
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          [
+            [
+              5,
+              8
+            ],
+            [
+              2,
+              3,
+              5,
+              8
+            ]
+          ],
+          [
+            [
+              8,
+              8
+            ],
+            [
+              2
+            ]
+          ]
+        ],
+        "gammas": [
+          1.7711753994856902,
+          2.7041600319750256
+        ],
+        "betas": [
+          1.5707856398811715,
+          1.5706994814721869
+        ]
+      }
+    ]
+  },
+  "experiment_3": {
+    "device": "FakeKolkata (calibration snapshot) (27 qubits): 1q=3.22e-04  2q=0.0109  readout=0.0122  T1=121.0us  T2=29.2us",
+    "grover": {
+      "algorithm": "grover",
+      "mode": "mitigated",
+      "scale_factors": [
+        1.0,
+        3.0,
+        5.0
+      ],
+      "values": [
+        0.1513671875,
+        0.08349609375,
+        0.04931640625
+      ],
+      "depths": [
+        201,
+        603,
+        1005
+      ],
+      "noisy": 0.1513671875,
+      "mitigated": 0.1980812404625839,
+      "linear_extrapolation": 0.1712646484375,
+      "mitiq_extrapolation": 0.17126464843749986,
+      "mitiq_execute_with_zne": 0.2078811496293474,
+      "agreement": 0.009799909166763487,
+      "ideal": 1.0,
+      "recovery": 0.05504624883047862
+    },
+    "qaoa": {
+      "ideal": [
+        {
+          "experiment": "1-ideal",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "ideal",
+          "qubits": 9,
+          "circuit_depth": 89,
+          "circuit_evaluations": 167,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "sub_digits": [
+            7,
+            5,
+            2,
+            6
+          ],
+          "top_bitstring": "000111100",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.0771484375,
+          "exact": {
+            "expected_cost": 10.833428050309385,
+            "approximation_ratio": 0.8645821493711328,
+            "feasible_probability": 0.16668076523507971
+          },
+          "expected_cost": 10.869140625,
+          "approximation_ratio": 0.8641357421875,
+          "feasible_probability": 0.15185546875
+        },
+        {
+          "experiment": "1-ideal",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "ideal",
+          "qubits": 9,
+          "circuit_depth": 80,
+          "circuit_evaluations": 167,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              7,
+              1
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              7,
+              3
+            ],
+            [
+              7,
+              8
+            ]
+          ],
+          "sub_digits": [
+            5,
+            7,
+            3,
+            2
+          ],
+          "top_bitstring": "010100011",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.05859375,
+          "exact": {
+            "expected_cost": 14.99070962082142,
+            "approximation_ratio": 0.8500929037917858,
+            "feasible_probability": 0.0631501818477973
+          },
+          "expected_cost": 14.9853515625,
+          "approximation_ratio": 0.850146484375,
+          "feasible_probability": 0.05859375
+        },
+        {
+          "experiment": "1-ideal",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "ideal",
+          "qubits": 11,
+          "circuit_depth": 98,
+          "circuit_evaluations": 203,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              6,
+              0
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ]
+          ],
+          "sub_digits": [
+            5,
+            2,
+            9,
+            7
+          ],
+          "top_bitstring": "01100100010",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.02685546875,
+          "exact": {
+            "expected_cost": 18.990360881679308,
+            "approximation_ratio": 0.8882919948136512,
+            "feasible_probability": 0.043059570451806806
+          },
+          "expected_cost": 18.623046875,
+          "approximation_ratio": 0.8904526654411765,
+          "feasible_probability": 0.0517578125
+        },
+        {
+          "experiment": "1-ideal",
+          "algorithm": "qaoa",
+          "level": "hard",
+          "mode": "ideal",
+          "qubits": 9,
+          "circuit_depth": 82,
+          "circuit_evaluations": 186,
+          "p": 2,
+          "shots": 2048,
+          "sub_cells": [
+            [
+              0,
+              8
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              5,
+              8
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "sub_digits": [
+            3,
+            8,
+            5,
+            2
+          ],
+          "top_bitstring": "100011010",
+          "top_is_true_answer": false,
+          "p_true_answer": 0.06298828125,
+          "exact": {
+            "expected_cost": 15.000001145566412,
+            "approximation_ratio": 0.8499999885443359,
+            "feasible_probability": 0.06249999480562936
+          },
+          "expected_cost": 15.146484375,
+          "approximation_ratio": 0.84853515625,
+          "feasible_probability": 0.06298828125
+        }
+      ],
+      "rows": [
+        {
+          "seed": 1,
+          "qubits": 9,
+          "scale_factors": [
+            1.0,
+            3.0,
+            5.0
+          ],
+          "ratios": [
+            0.7552490234375,
+            0.73480224609375,
+            0.72662353515625
+          ],
+          "expected_costs": [
+            19.580078125,
+            21.2158203125,
+            21.8701171875
+          ],
+          "noisy": 0.7552490234375,
+          "mitigated_raw": 0.7605169595697922,
+          "mitigated": 0.7605169595697922,
+          "linear": 0.7603607177734375,
+          "mitigated_cost": 19.171142578125,
+          "noisy_cost": 19.580078125,
+          "ideal_ratio": 0.8645821493711328,
+          "ideal_cost": 10.833428050309385,
+          "recovery": 0.048182434072998936
+        },
+        {
+          "seed": 2,
+          "qubits": 9,
+          "scale_factors": [
+            1.0,
+            3.0,
+            5.0
+          ],
+          "ratios": [
+            0.763916015625,
+            0.75087890625,
+            0.7439453125
+          ],
+          "expected_costs": [
+            23.6083984375,
+            24.912109375,
+            25.60546875
+          ],
+          "noisy": 0.763916015625,
+          "mitigated_raw": 0.7679753779234717,
+          "mitigated": 0.7679753779234717,
+          "linear": 0.7678914388020832,
+          "mitigated_cost": 23.210856119791668,
+          "noisy_cost": 23.6083984375,
+          "ideal_ratio": 0.8500929037917858,
+          "ideal_cost": 14.99070962082142,
+          "recovery": 0.04710499978387775
+        },
+        {
+          "seed": 3,
+          "qubits": 11,
+          "scale_factors": [
+            1.0,
+            3.0,
+            5.0
+          ],
+          "ratios": [
+            0.8085650275735294,
+            0.7955824908088235,
+            0.7850413602941176
+          ],
+          "expected_costs": [
+            32.5439453125,
+            34.7509765625,
+            36.54296875
+          ],
+          "noisy": 0.8085650275735294,
+          "mitigated_raw": 0.8141686589603278,
+          "mitigated": 0.8141686589603278,
+          "linear": 0.8140390433517157,
+          "mitigated_cost": 31.613362630208336,
+          "noisy_cost": 32.5439453125,
+          "ideal_ratio": 0.8882919948136512,
+          "ideal_cost": 18.990360881679308,
+          "recovery": 0.07028526959919712
+        },
+        {
+          "seed": 4,
+          "qubits": 9,
+          "scale_factors": [
+            1.0,
+            3.0,
+            5.0
+          ],
+          "ratios": [
+            0.762939453125,
+            0.758837890625,
+            0.7462890625
+          ],
+          "expected_costs": [
+            23.7060546875,
+            24.1162109375,
+            25.37109375
+          ],
+          "noisy": 0.762939453125,
+          "mitigated_raw": 0.7686039887281809,
+          "mitigated": 0.7686039887281809,
+          "linear": 0.7685099283854167,
+          "mitigated_cost": 23.149007161458332,
+          "noisy_cost": 23.7060546875,
+          "ideal_ratio": 0.8499999885443359,
+          "ideal_cost": 15.000001145566412,
+          "recovery": 0.06506433225912418
+        }
+      ]
+    }
+  },
+  "scaling": {
+    "grover": [
+      {
+        "algorithm": "grover",
+        "size": 4,
+        "empty_cells": 1,
+        "search_space": 4,
+        "brute_force": 4,
+        "quantum_cost": 1,
+        "speedup": 4.0,
+        "qubits": 39
+      },
+      {
+        "algorithm": "grover",
+        "size": 4,
+        "empty_cells": 2,
+        "search_space": 16,
+        "brute_force": 16,
+        "quantum_cost": 3,
+        "speedup": 5.333333333333333,
+        "qubits": 43
+      },
+      {
+        "algorithm": "grover",
+        "size": 4,
+        "empty_cells": 3,
+        "search_space": 64,
+        "brute_force": 64,
+        "quantum_cost": 6,
+        "speedup": 10.666666666666666,
+        "qubits": 47
+      },
+      {
+        "algorithm": "grover",
+        "size": 4,
+        "empty_cells": 4,
+        "search_space": 256,
+        "brute_force": 256,
+        "quantum_cost": 12,
+        "speedup": 21.333333333333332,
+        "qubits": 51
+      },
+      {
+        "algorithm": "grover",
+        "size": 4,
+        "empty_cells": 5,
+        "search_space": 1024,
+        "brute_force": 1024,
+        "quantum_cost": 25,
+        "speedup": 40.96,
+        "qubits": 55
+      },
+      {
+        "algorithm": "grover",
+        "size": 4,
+        "empty_cells": 6,
+        "search_space": 4096,
+        "brute_force": 4096,
+        "quantum_cost": 50,
+        "speedup": 81.92,
+        "qubits": 59
+      },
+      {
+        "algorithm": "grover",
+        "size": 4,
+        "empty_cells": 7,
+        "search_space": 16384,
+        "brute_force": 16384,
+        "quantum_cost": 100,
+        "speedup": 163.84,
+        "qubits": 63
+      },
+      {
+        "algorithm": "grover",
+        "size": 4,
+        "empty_cells": 8,
+        "search_space": 65536,
+        "brute_force": 65536,
+        "quantum_cost": 201,
+        "speedup": 326.0497512437811,
+        "qubits": 67
+      }
+    ],
+    "encodings": [
+      {
+        "algorithm": "full-board",
+        "size": 4,
+        "level": "4\u00d74",
+        "cells": 16,
+        "bits_per_cell": 2,
+        "qubits": 32,
+        "fits_device": false,
+        "grover_log10_calls": 4.7,
+        "grover_calls": "10^4.7"
+      },
+      {
+        "algorithm": "full-board",
+        "size": 9,
+        "level": "9\u00d79",
+        "cells": 81,
+        "bits_per_cell": 4,
+        "qubits": 324,
+        "fits_device": false,
+        "grover_log10_calls": 38.5,
+        "grover_calls": "10^38.5"
+      },
+      {
+        "algorithm": "full-board",
+        "size": 16,
+        "level": "16\u00d716",
+        "cells": 256,
+        "bits_per_cell": 4,
+        "qubits": 1024,
+        "fits_device": false,
+        "grover_log10_calls": 154.0,
+        "grover_calls": "10^154.0"
+      }
+    ],
+    "qaoa": [
+      {
+        "algorithm": "qaoa",
+        "size": 4,
+        "level": "4\u00d74",
+        "sample": 1,
+        "cells": 3,
+        "qubits": 9,
+        "fits_device": true,
+        "circuit_evaluations": 260,
+        "approximation_ratio": 0.9222220859683596
+      },
+      {
+        "algorithm": "qaoa",
+        "size": 4,
+        "level": "4\u00d74",
+        "sample": 2,
+        "cells": 3,
+        "qubits": 9,
+        "fits_device": true,
+        "circuit_evaluations": 279,
+        "approximation_ratio": 0.9222219911113767
+      },
+      {
+        "algorithm": "qaoa",
+        "size": 4,
+        "level": "4\u00d74",
+        "sample": 3,
+        "cells": 3,
+        "qubits": 9,
+        "fits_device": true,
+        "circuit_evaluations": 260,
+        "approximation_ratio": 0.9222221076944268
+      },
+      {
+        "algorithm": "qaoa",
+        "size": 9,
+        "level": "9\u00d79",
+        "sample": 1,
+        "cells": 4,
+        "qubits": 9,
+        "fits_device": true,
+        "circuit_evaluations": 385,
+        "approximation_ratio": 0.8834132790702814
+      },
+      {
+        "algorithm": "qaoa",
+        "size": 9,
+        "level": "9\u00d79",
+        "sample": 2,
+        "cells": 3,
+        "qubits": 8,
+        "fits_device": true,
+        "circuit_evaluations": 230,
+        "approximation_ratio": 0.8999986760303359
+      },
+      {
+        "algorithm": "qaoa",
+        "size": 9,
+        "level": "9\u00d79",
+        "sample": 3,
+        "cells": 4,
+        "qubits": 13,
+        "fits_device": true,
+        "circuit_evaluations": 182,
+        "approximation_ratio": 0.9227152032795916
+      },
+      {
+        "algorithm": "qaoa",
+        "size": 16,
+        "level": "16\u00d716",
+        "sample": 1,
+        "cells": 4,
+        "qubits": 16,
+        "fits_device": true,
+        "circuit_evaluations": 185,
+        "approximation_ratio": 0.9584696175401747
+      },
+      {
+        "algorithm": "qaoa",
+        "size": 16,
+        "level": "16\u00d716",
+        "sample": 2,
+        "cells": 4,
+        "qubits": 16,
+        "fits_device": true,
+        "circuit_evaluations": 198,
+        "approximation_ratio": 0.9624999221111572
+      },
+      {
+        "algorithm": "qaoa",
+        "size": 16,
+        "level": "16\u00d716",
+        "sample": 3,
+        "cells": 4,
+        "qubits": 16,
+        "fits_device": true,
+        "circuit_evaluations": 297,
+        "approximation_ratio": 0.9652746821183911
+      }
+    ],
+    "paths": {
+      "csv": "/home/rayu/Quantum_Final-Project/docs/figures/scaling.csv",
+      "svg": "/home/rayu/Quantum_Final-Project/docs/figures/scaling.svg"
+    }
+  }
+}
