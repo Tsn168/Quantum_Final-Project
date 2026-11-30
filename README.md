@@ -386,7 +386,7 @@ cd frontend
 npm start
 ```
 
-The frontend talks to the backend at `http://localhost:8000`, so start the backend first; otherwise the game shows "The game server did not respond". For an offline demo without the backend, run `npm run start:mock` instead.
+The frontend only draws the game; puzzles, solvers and scoring all run in the Python backend at `http://localhost:8000`. Start the backend first, otherwise the game shows "The game server did not respond".
 
 ---
 
