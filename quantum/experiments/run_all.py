@@ -31,7 +31,7 @@ for path in (REPO_ROOT, QUANTUM_DIR):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from experiments import ideal, mitigated, noisy, problems, scaling        # noqa: E402
+from experiments import ideal, mitigated, noisy, problems, scaling  # noqa: E402
 
 
 def _summarise_grover(rows: list[dict]) -> dict:
@@ -131,18 +131,18 @@ def build_markdown(report: dict) -> str:
         "device noise level. Extrapolation: exponential `A·e^(-λ·scale)` to scale 0",
         "(linear fit reported alongside).",
         "",
-        f"**Grover.** Depths "
+        "**Grover.** Depths "
         + " → ".join(str(depth) for depth in mit["grover"]["depths"])
         + " at scales "
         + " / ".join(f"{s:.0f}" for s in mit["grover"]["scale_factors"])
-        + f". P(correct): "
+        + ". P(correct): "
         + " → ".join(f"{value:.3f}" for value in mit["grover"]["values"])
         + f". Ideal {mit['grover']['ideal']:.3f}, noisy {mit['grover']['noisy']:.3f}, "
         f"extrapolated to zero noise **{mit['grover']['mitigated']:.3f}**. "
         f"Recovery of the noise gap: "
         f"**{(mit['grover']['recovery'] or 0) * 100:.0f}%**.",
         "",
-        f"**QAOA** (approximation ratio):",
+        "**QAOA** (approximation ratio):",
         "",
         "| instance | scale 1 | scale 3 | scale 5 | ideal | ZNE |",
         "| --- | --- | --- | --- | --- | --- |",

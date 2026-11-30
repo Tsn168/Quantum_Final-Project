@@ -40,10 +40,10 @@ from scipy.optimize import minimize
 
 try:                                     # imported as a package (backend)
     from . import sudoku_utils
-    from .qaoa_hamiltonian import (CONFLICT, ONEHOT_PENALTY, build_hamiltonian)
+    from .qaoa_hamiltonian import build_hamiltonian
 except ImportError:                      # run as a flat script (quantum/)
     import sudoku_utils
-    from qaoa_hamiltonian import CONFLICT, ONEHOT_PENALTY, build_hamiltonian
+    from qaoa_hamiltonian import build_hamiltonian
 
 DEFAULT_MAX_CELLS   = 4    # at most 4 cells in the sub-problem
 DEFAULT_QUBIT_BUDGET = 20  # cap on total one-hot qubits
@@ -251,9 +251,9 @@ def optimize(cost, n_qubits, initial, p, maxiter, restarts, seed):
             rng.uniform(0.0, np.pi, p),         # gammas
             rng.uniform(0.0, np.pi / 2, p),     # betas
         ])
-        history = []
+        history: list[float] = []
 
-        def objective(params):
+        def objective(params, history=history):
             probs = probabilities(cost, n_qubits, params[:p], params[p:], initial)
             value = float(probs @ cost)
             history.append(value)

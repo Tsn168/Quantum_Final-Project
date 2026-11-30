@@ -87,7 +87,7 @@ def kolkata_device() -> Device:
     per_gate: dict[str, list[float]] = {}
 
     for operation, qargs_map in target.items():
-        for qargs, instruction in qargs_map.items():
+        for instruction in qargs_map.values():
             error = getattr(instruction, "error", None)
             if error is None:
                 continue

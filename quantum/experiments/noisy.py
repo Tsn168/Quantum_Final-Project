@@ -23,7 +23,7 @@
 from __future__ import annotations
 
 from . import noise
-from .ideal import _mean, qaoa_measured_circuit, run_grover, run_qaoa
+from .ideal import _mean, run_grover, run_qaoa
 from .problems import qaoa_suite
 
 
