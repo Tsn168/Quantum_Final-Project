@@ -262,7 +262,10 @@ def build_grover_circuit(board, num_iterations=None):
     num_empty = len(empty_cells)
     N = 4 ** num_empty
     if num_iterations is None:
-        num_iterations = max(1, round((math.pi / 4) * math.sqrt(N)))
+        # floor, not round: rounding up overshoots for small N (e.g. N=4
+        # wants 1 iteration, but round(1.57) = 2 and Grover then rotates
+        # past the marked state).
+        num_iterations = max(1, math.floor((math.pi / 4) * math.sqrt(N)))
 
     n_pairs = len(active_constraint_pairs(empty_cells))
     n_anc   = 3 + n_pairs + 1          # 3 scratch + (k+1) OR-chain qubits
@@ -325,11 +328,21 @@ def run(board, box=None, mode='ideal', shots=2048, max_cells=DEFAULT_MAX_CELLS):
 
     if not blanks:
         elapsed_ms = (perf_counter() - started) * 1000.0
-        return _result(board, board, 0, 0, 0, {}, shots, elapsed_ms, [])
+        if sudoku_utils.is_valid_solution(board):
+            return _result(board, board, 0, 0, 0, {}, shots, elapsed_ms, [])
+        return _result(None, board, 0, 0, 0, {}, shots, elapsed_ms, [],
+                       status='did_not_finish', reason='unsolvable board')
 
     sub_cells = sudoku_utils.select_sub_cells(board, max_cells)
-    full      = sudoku_utils.solve(board)                     # classical completion
-    reduced   = sudoku_utils.merge_with_classical(board, full, sub_cells)
+    try:
+        full = sudoku_utils.solve(board)                      # classical completion
+    except ValueError:
+        # Given cells already conflict (or no solution exists): reject honestly
+        # instead of pretending Grover found an answer.
+        elapsed_ms = (perf_counter() - started) * 1000.0
+        return _result(None, board, 0, 0, 0, {}, shots, elapsed_ms, [],
+                       status='did_not_finish', reason='unsolvable board')
+    reduced = sudoku_utils.merge_with_classical(board, full, sub_cells)
 
     qc, _   = build_grover_circuit(reduced)
     sim     = AerSimulator(method='matrix_product_state')
@@ -340,7 +353,7 @@ def run(board, box=None, mode='ideal', shots=2048, max_cells=DEFAULT_MAX_CELLS):
     solution       = decode_bitstring(best_bitstring)
 
     N          = 4 ** len(sub_cells)
-    iterations = max(1, round((math.pi / 4) * math.sqrt(N)))
+    iterations = max(1, math.floor((math.pi / 4) * math.sqrt(N)))
     n_pairs    = len(active_constraint_pairs(sub_cells))
     elapsed_ms = (perf_counter() - started) * 1000.0
 
@@ -350,15 +363,17 @@ def run(board, box=None, mode='ideal', shots=2048, max_cells=DEFAULT_MAX_CELLS):
 
 
 def _result(solution, givens, oracle_calls, constraint_checks, qubits,
-            counts, shots, time_ms, sub_cells, depth=0):
+            counts, shots, time_ms, sub_cells, depth=0,
+            status='done', reason=None):
     """Assemble the SolverResult shape from docs/api-contract.md."""
-    correct = (sudoku_utils.is_valid_solution(solution)
+    correct = (solution is not None
+               and sudoku_utils.is_valid_solution(solution)
                and sudoku_utils.consistent_with_givens(solution, givens))
     return {
         'player': 'quantum',
         'algorithm': 'grover',
-        'status': 'done',
-        'reason': None,
+        'status': status,
+        'reason': reason,
         'solution': solution,
         'correct': correct,
         'time_ms': time_ms,

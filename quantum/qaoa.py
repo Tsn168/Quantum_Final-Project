@@ -215,7 +215,8 @@ def optimize(cost, n_qubits, initial, p, maxiter, restarts, seed):
     Run COBYLA with `restarts` random starts; keep the run whose final
     distribution puts the most probability on feasible states.
 
-    Returns (probabilities, evaluations, cost_history).
+    Returns (probabilities, evaluations, cost_history, params) where params
+    is the concatenated [gammas, betas] of the best run.
     """
     feasible = cost <= cost.min() + 1e-6
     best = None
@@ -246,7 +247,7 @@ def optimize(cost, n_qubits, initial, p, maxiter, restarts, seed):
             best = (score, probs, result.x, history)
 
     _, probs, params, history = best
-    return probs, total_evals, history
+    return probs, total_evals, history, params
 
 
 # ── Decode ────────────────────────────────────────────────────────────────────
@@ -310,6 +311,13 @@ def run(board, box=None, mode='ideal', p=DEFAULT_P, max_cells=DEFAULT_MAX_CELLS,
     if not has_blanks:
         return _result(board, board, 'done', None, 0, 0, 0, {}, None, None, 0.0, [], None)
 
+    # A given-cell conflict leaves some empty cell with no legal digit; the
+    # puzzle is unsolvable, so reject it instead of encoding an empty cell.
+    if any(not sudoku_utils.candidates(board, r, c)
+           for r in range(size) for c in range(size) if board[r][c] == 0):
+        return _result(None, board, 'did_not_finish', 'unsolvable board',
+                       0, 0, 0, {}, None, None, 0.0, [], None)
+
     sub = select_sub_problem(board, max_cells, qubit_budget)
     if not sub:
         return _result(None, board, 'did_not_finish', 'no sub-problem',
@@ -317,7 +325,7 @@ def run(board, box=None, mode='ideal', p=DEFAULT_P, max_cells=DEFAULT_MAX_CELLS,
 
     cost, offsets, n = build_cost(sub, size)
     initial = init_onehot(offsets, n)
-    prob, evaluations, history = optimize(cost, n, initial, p, maxiter, restarts, seed)
+    prob, evaluations, history, _ = optimize(cost, n, initial, p, maxiter, restarts, seed)
     ranked = decode_ranked(prob, cost, offsets, sub, top=max(1, verify_top))
 
     # Commit QAOA's guesses (most probable first) and let the classical

@@ -99,7 +99,7 @@ def solve(board):
             work[r][c] = 0
         return False
 
-    if not search():
+    if not search() or not is_valid_solution(work):
         raise ValueError("puzzle has no valid solution")
     return work
 

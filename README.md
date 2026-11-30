@@ -129,19 +129,19 @@ Each member owns one primary module **and** one quantum coding task — everyone
 
 **Grover — Easy 4 × 4**
 
-- [ ] Implement Grover's Search on Qiskit (`quantum/grover.py`)
-- [ ] Build the oracle enforcing row, column, and box constraints in superposition
-- [ ] Build the Grover diffusion operator; set the correct iteration count (~√N)
-- [ ] Verify the circuit finds the correct solution across random Easy puzzles
-- [ ] Return: `{ solution, oracle_calls, qubits, circuit_depth, shots }`
+- [x] Implement Grover's Search on Qiskit (`quantum/grover.py`)
+- [x] Build the oracle enforcing row, column, and box constraints in superposition
+- [x] Build the Grover diffusion operator; set the correct iteration count (~√N)
+- [x] Verify the circuit finds the correct solution across random Easy puzzles
+- [x] Return: `{ solution, oracle_calls, qubits, circuit_depth, shots }`
 
 **QAOA — Hard 9 × 9 (ansatz + optimizer)**
 
-- [ ] Build the QAOA ansatz circuit (`quantum/qaoa.py`) — parameterized Rz/Rx layers, start at depth p = 1
-- [ ] Run COBYLA to minimize the cost function; tune to p = 2 if needed
-- [ ] Decode the lowest-cost bitstring back into Sudoku digit assignments
-- [ ] Return: `{ solution, circuit_evaluations, qubits, circuit_depth, approximation_ratio }`
-- [ ] Document clearly why full-board Grover is infeasible for 9 × 9
+- [x] Build the QAOA ansatz circuit (`quantum/qaoa.py`) — parameterized Rz/Rx layers, start at depth p = 1
+- [x] Run COBYLA to minimize the cost function; tune to p = 2 if needed
+- [x] Decode the lowest-cost bitstring back into Sudoku digit assignments
+- [x] Return: `{ solution, circuit_evaluations, qubits, circuit_depth, approximation_ratio }`
+- [x] Document clearly why full-board Grover is infeasible for 9 × 9
 - [ ] Walk every teammate through both circuits at least once
 
 ---
