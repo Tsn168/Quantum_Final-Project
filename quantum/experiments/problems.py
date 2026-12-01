@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import random
 
-from qaoa import (DEFAULT_MAXITER, DEFAULT_P, DEFAULT_RESTARTS, build_cost,
+from qaoa import (DEFAULT_P, RACE_MAXITER, RACE_P, RACE_RESTARTS, build_cost,
                   init_onehot, optimize, select_sub_problem)
 from qaoa_hamiltonian import build_hamiltonian
 
@@ -49,7 +49,9 @@ GROVER_SOLUTION = [
 
 # (p, maxiter, restarts) for the experiment suite.
 EXPERIMENT_EFFORT = (DEFAULT_P, 400, 4)
-GAME_EFFORT = (DEFAULT_P, DEFAULT_MAXITER, DEFAULT_RESTARTS)
+# Mirrors the live game's shallow effort (backend/game_engine.py calls
+# qaoa.run with the RACE_* constants) so the benchmark measures the real game.
+GAME_EFFORT = (RACE_P, RACE_MAXITER, RACE_RESTARTS)
 
 
 def qaoa_instance(seed: int = 1, max_cells: int = 4, effort=EXPERIMENT_EFFORT) -> dict:
