@@ -43,6 +43,8 @@ jest.mock('./api/client', () => {
       await wait(100);
       return { game_id: 'test', level: 'easy', human, ...race };
     },
+    // Live WebSocket stream is a no-op in tests; the REST replies above drive the UI.
+    watchRace: () => () => {},
   };
 });
 
