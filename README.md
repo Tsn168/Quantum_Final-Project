@@ -96,6 +96,16 @@ Each player is scored on three axes:
 
 All three appear side by side on the results screen, keeping the game both entertaining and scientifically honest.
 
+> **Reading the race honestly.** The animated race fills boards at a watchable
+> pace and the faster board is the solver that needed **fewer searches** — it is a
+> visual of search efficiency, not wall-clock time. The real solver milliseconds
+> are in the results table's **Compute time** column. Because the "quantum
+> machine" is a classical simulator here, on Easy (4×4) the Grover circuit can
+> take far *longer* in wall-clock than the classical solver even though it uses
+> fewer oracle calls. The live race runs QAOA at reduced depth `p = 1`
+> (`quantum/qaoa.py` `RACE_*`) to keep latency watchable; the research
+> experiments use the deeper `p = 2` defaults. Neither is a hardware speed-up.
+
 ---
 
 ## Tech Stack
@@ -174,9 +184,9 @@ Each member owns one primary module **and** one quantum coding task — everyone
 **Quantum task:** Build the board-to-qubit encoder that both Grover and QAOA depend on
 
 **Quantum encoder**
-- [ ] Implement `quantum/encoder.py`: convert a puzzle's empty cells into the 2-qubit-per-cell initialization format Grover's oracle expects.
-- [ ] Extend the encoder to produce the variable list the QAOA Hamiltonian uses for Hard puzzles
-- [ ] Verify the encoding round-trips correctly: encode → decode gives back the original board
+- [x] Implement `quantum/encoder.py`: convert a puzzle's empty cells into the 2-qubit-per-cell initialization format Grover's oracle expects.
+- [ ] Extend the encoder to produce the variable list the QAOA Hamiltonian uses for Hard puzzles (QAOA builds its variable list internally in `quantum/qaoa.py`)
+- [x] Verify the encoding round-trips correctly: encode → decode gives back the original board
 
 **Classical player & puzzle generator**
 - [x] Build the on-demand puzzle generator (`backend/puzzle_generator/generator.py`): given a difficulty, procedurally produce a valid, uniquely-solvable board — fresh every session
@@ -223,26 +233,26 @@ The backend modules use `easy` for 4×4 and `hard` for 9×9. Call `generate_puzz
 
 **Quantum visualizations**
 
-- [ ] Render a **Grover measurement histogram** in the Quantum panel: bar chart of bitstring → probability (Easy sessions)
-- [ ] Render a **QAOA cost landscape** in the Quantum panel: line chart of cost value per optimizer iteration (Hard sessions)
-- [ ] Label each chart correctly — "ideal", "noisy", or "mitigated"
+- [x] Render a **Grover measurement histogram** in the Quantum panel: bar chart of bitstring → probability (Easy sessions)
+- [x] Render a **QAOA cost landscape** in the Quantum panel: line chart of cost value per optimizer iteration (Hard sessions)
+- [x] Label each chart correctly — "ideal", "noisy", or "mitigated"
 
 **Game UI**
 
-- [ ] Build the **level-select screen** (Easy 4×4 / Hard 9×9) — the first and only screen before the race
-- [ ] Show a **"Generating puzzle…"** spinner while the backend builds the fresh board
-- [ ] Build the three-panel race view:
+- [x] Build the **level-select screen** (Easy 4×4 / Hard 9×9) — the first and only screen before the race
+- [x] Show a **"Generating puzzle…"** spinner while the backend builds the fresh board
+- [x] Build the three-panel race view:
   - Human panel — interactive grid, number entry, conflict highlighting
   - Classical panel — solver status, checks used, running timer
   - Quantum panel — qubit count, oracle calls (Grover) or circuit evaluations (QAOA), plus visualizations
-- [ ] Show **✅ COMPLETE** on each panel the moment that player finishes
-- [ ] Build the results screen: timer bars, correctness badges, search/optimization cost chart
-- [ ] Show the correct quantum label per level:
+- [x] Show **✅ COMPLETE** on each panel the moment that player finishes
+- [x] Build the results screen: timer bars, correctness badges, search/optimization cost chart
+- [x] Show the correct quantum label per level:
   - Easy → *"Grover's Search — quadratic speedup in oracle calls (√N vs N)"*
   - Hard → *"QAOA — quantum optimization on the sub-problem"*
-- [ ] Integrate with the backend over REST + WebSocket (coordinate with Taingchay)
+- [x] Integrate with the backend over REST + WebSocket (coordinate with Taingchay) — `frontend/src/api/client.js` `watchRace()` consumes `WS /ws/{id}`
 - [ ] Run final integration testing across all five modules
-- [ ] Manage the GitHub repo: branch strategy, pull requests, merge conflicts
+- [x] Manage the GitHub repo: branch strategy, pull requests, merge conflicts
 
 ---
 
@@ -369,8 +379,24 @@ cd QuSud
 
 ### 2. Install Python dependencies
 
+Run on **Python 3.12** (Mitiq 1.1.0 supports 3.11–3.12 only, and it pins NumPy
+below 2.5 — see the comments in `backend/requirements.txt`). A virtual environment
+keeps this self-contained:
+
 ```bash
+python3.12 -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -U pip setuptools wheel
 pip install -r backend/requirements.txt
+```
+
+Sanity-check that every experiment loads (this confirms Mitiq and
+`qiskit-ibm-runtime` resolved correctly):
+
+```bash
+for m in ideal noise noisy mitigated scaling; do
+  python -c "import quantum.experiments.$m; print('$m OK')"
+done
 ```
 
 ### 3. Install frontend dependencies

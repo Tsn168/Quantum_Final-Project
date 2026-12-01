@@ -10,9 +10,16 @@ import { formatMs, metricLabel, algorithmName } from '../format';
 
 const TITLES = { classical: 'Classical computer', quantum: 'Quantum algorithm' };
 
-function StatusBadge({ result, failed, progress }) {
+function StatusBadge({ result, failed, progress, live }) {
   if (failed) return <span className="badge badge-destructive">No response</span>;
-  if (!result) return <span className="badge badge-outline">Solving</span>;
+  if (!result) {
+    // Live WebSocket status before the SolverResult lands.
+    if (live?.status === 'running') {
+      const ms = live.elapsed_ms != null ? ` · ${formatMs(live.elapsed_ms)}` : '';
+      return <span className="badge badge-outline">Solving{ms}</span>;
+    }
+    return <span className="badge badge-outline">Solving</span>;
+  }
   if (result.status === 'did_not_finish') {
     return <span className="badge badge-destructive">Did not finish</span>;
   }
@@ -22,14 +29,14 @@ function StatusBadge({ result, failed, progress }) {
   return <span className="badge badge-primary">Finished</span>;
 }
 
-function SolverPanel({ playerType, result, failed, progress, raceMs, children }) {
+function SolverPanel({ playerType, result, failed, progress, raceMs, live, children }) {
   const running = !result && !failed;
 
   return (
     <div className={`panel panel--${playerType}`}>
       <div className="panel-head">
         <h3>{TITLES[playerType]}</h3>
-        <StatusBadge result={result} failed={failed} progress={progress} />
+        <StatusBadge result={result} failed={failed} progress={progress} live={live} />
       </div>
 
       {children}

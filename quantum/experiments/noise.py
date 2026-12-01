@@ -29,10 +29,18 @@ from qiskit import transpile
 from qiskit_aer import AerSimulator
 from qiskit_aer.noise import NoiseModel, ReadoutError, depolarizing_error
 
-try:                                     # Qiskit 2.x name for the device
-    from qiskit_ibm_runtime.fake_provider import FakeKolkataV2 as _FakeKolkata
-except ImportError:                      # older runtimes shipped the V1 snapshot
-    from qiskit_ibm_runtime.fake_provider import FakeKolkata as _FakeKolkata
+def _fake_kolkata():
+    """Return the FakeKolkata device class, importing qiskit-ibm-runtime lazily.
+
+    Kept out of the module top level so the ideal and noise-model helpers import
+    with only qiskit + qiskit-aer installed; the device calibration snapshot is
+    needed only when a run actually asks for the real hardware numbers.
+    """
+    try:                                 # Qiskit 2.x name for the device
+        from qiskit_ibm_runtime.fake_provider import FakeKolkataV2 as device
+    except ImportError:                  # older runtimes shipped the V1 snapshot
+        from qiskit_ibm_runtime.fake_provider import FakeKolkata as device
+    return device
 
 
 # Basis gates our circuits transpile to. Everything the Grover oracle and
@@ -79,7 +87,7 @@ class Device:
 
 def kolkata_device() -> Device:
     """Read mean gate/readout errors out of the FakeKolkata calibration."""
-    backend = _FakeKolkata()
+    backend = _fake_kolkata()()
     target = backend.target
     single: list[float] = []
     two: list[float] = []
