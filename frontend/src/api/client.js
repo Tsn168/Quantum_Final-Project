@@ -39,3 +39,27 @@ export function submitHuman(gameId, board, timeMs) {
 export function getResults(gameId) {
   return request(`/game/${gameId}/results`);
 }
+
+// WS /ws/{id} → live race events, e.g.
+//   { player: "quantum", status: "running", algorithm: "qaoa", elapsed_ms: 42 }
+//   { player: "quantum", status: "done", time_ms: 61.2, search_cost: {...} }
+// Returns a close() function. The full solution still comes from solveGame();
+// this stream only carries live status/timing.
+export function watchRace(gameId, onEvent) {
+  if (typeof WebSocket === 'undefined') return () => {};
+  let socket;
+  try {
+    socket = new WebSocket(`${API_URL.replace(/^http/, 'ws')}/ws/${gameId}`);
+  } catch {
+    return () => {};
+  }
+  socket.onmessage = event => {
+    try {
+      onEvent(JSON.parse(event.data));
+    } catch {
+      /* ignore malformed frames */
+    }
+  };
+  socket.onerror = () => {};   // best-effort: REST still delivers the final results
+  return () => socket.close();
+}

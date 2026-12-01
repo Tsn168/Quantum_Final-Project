@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 448" font-family="system-ui, sans-serif" font-size="12">
+<rect width="900" height="448" fill="#0f1729"/>
+<text x="68" y="28" fill="#e8eefc" font-size="17" font-weight="600">Where the quantum advantage survives the hardware</text>
+<text x="68" y="48" fill="#8fa6c8">Left: Grover vs brute force on the Easy board. Right: qubits to encode a full board vs the QAOA sub-problem, against the 27-qubit device.</text>
+<text x="68" y="64" fill="#4fd1c5" font-size="13" font-weight="600">A. Search cost (4×4, k empty cells)</text>
+<text x="470" y="64" fill="#a78bfa" font-size="13" font-weight="600">B. Qubits to encode (log size axis)</text>
+<line x1="68" y1="78" x2="68" y2="346" stroke="#33456b"/>
+<line x1="68" y1="346" x2="440" y2="346" stroke="#33456b"/>
+<line x1="470" y1="78" x2="470" y2="346" stroke="#33456b"/>
+<line x1="470" y1="346" x2="842" y2="346" stroke="#33456b"/>
+<polyline points="68.0,312.5 121.1,279.0 174.3,245.5 227.4,212.0 280.6,178.5 333.7,145.0 386.9,111.5 440.0,78.0" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polyline points="68.0,346.0 121.1,319.5 174.3,302.7 227.4,286.0 280.6,268.2 333.7,251.5 386.9,234.7 440.0,217.8" fill="none" stroke="#4fd1c5" stroke-width="2.4"/>
+<circle cx="68.0" cy="346.0" r="3.2" fill="#4fd1c5"/>
+<circle cx="121.1" cy="319.5" r="3.2" fill="#4fd1c5"/>
+<circle cx="174.3" cy="302.7" r="3.2" fill="#4fd1c5"/>
+<circle cx="227.4" cy="286.0" r="3.2" fill="#4fd1c5"/>
+<circle cx="280.6" cy="268.2" r="3.2" fill="#4fd1c5"/>
+<circle cx="333.7" cy="251.5" r="3.2" fill="#4fd1c5"/>
+<circle cx="386.9" cy="234.7" r="3.2" fill="#4fd1c5"/>
+<circle cx="440.0" cy="217.8" r="3.2" fill="#4fd1c5"/>
+<text x="60" y="350.0" fill="#8fa6c8" text-anchor="end">10^0</text>
+<text x="60" y="294.4" fill="#8fa6c8" text-anchor="end">10^1</text>
+<text x="60" y="238.7" fill="#8fa6c8" text-anchor="end">10^2</text>
+<text x="60" y="183.1" fill="#8fa6c8" text-anchor="end">10^3</text>
+<text x="60" y="127.4" fill="#8fa6c8" text-anchor="end">10^4</text>
+<text x="68.0" y="364" fill="#8fa6c8" text-anchor="middle">1</text>
+<text x="121.1" y="364" fill="#8fa6c8" text-anchor="middle">2</text>
+<text x="227.4" y="364" fill="#8fa6c8" text-anchor="middle">4</text>
+<text x="333.7" y="364" fill="#8fa6c8" text-anchor="middle">6</text>
+<text x="440.0" y="364" fill="#8fa6c8" text-anchor="middle">8</text>
+<text x="254" y="384" fill="#8fa6c8" text-anchor="middle">empty cells k</text>
+<text x="68.0" y="336.0" fill="#4fd1c5" text-anchor="middle" font-size="11">1 calls · 4×</text>
+<text x="440.0" y="207.8" fill="#4fd1c5" text-anchor="middle" font-size="11">201 calls · 326×</text>
+<line x1="470" y1="338.9" x2="842" y2="338.9" stroke="#f5a524" stroke-dasharray="6 4"/>
+<text x="838" y="331.9" fill="#f5a524" text-anchor="end">27-qubit device limit</text>
+<polyline points="470.0,337.6 687.6,261.2 842.0,78.0" fill="none" stroke="#a78bfa" stroke-width="2.4"/>
+<circle cx="470.0" cy="337.6" r="3.4" fill="#a78bfa"/>
+<text x="470.0" y="327.6" fill="#a78bfa" text-anchor="middle" font-size="11">32q</text>
+<circle cx="687.6" cy="261.2" r="3.4" fill="#a78bfa"/>
+<text x="687.6" y="251.2" fill="#a78bfa" text-anchor="middle" font-size="11">324q</text>
+<circle cx="842.0" cy="78.0" r="3.4" fill="#a78bfa"/>
+<text x="842.0" y="68.0" fill="#a78bfa" text-anchor="middle" font-size="11">1024q</text>
+<circle cx="470.0" cy="343.6" r="3.4" fill="#4fd1c5"/>
+<circle cx="687.6" cy="343.8" r="3.4" fill="#4fd1c5"/>
+<circle cx="842.0" cy="341.8" r="3.4" fill="#4fd1c5"/>
+<text x="470.0" y="362" fill="#8fa6c8" text-anchor="middle">4×4</text>
+<text x="470.0" y="375" fill="#4fd1c5" text-anchor="middle" font-size="10">QAOA 9q</text>
+<text x="687.6" y="362" fill="#8fa6c8" text-anchor="middle">9×9</text>
+<text x="687.6" y="375" fill="#4fd1c5" text-anchor="middle" font-size="10">QAOA 8q</text>
+<text x="842.0" y="362" fill="#8fa6c8" text-anchor="middle">16×16</text>
+<text x="842.0" y="375" fill="#4fd1c5" text-anchor="middle" font-size="10">QAOA 16q</text>
+<text x="656" y="392" fill="#8fa6c8" text-anchor="middle">board size</text>
+<circle cx="62" cy="422" r="4" fill="#4fd1c5"/>
+<text x="72" y="426" fill="#cbd7ea">Grover oracle calls</text>
+<circle cx="212" cy="422" r="4" fill="#64748b"/>
+<text x="222" y="426" fill="#cbd7ea">brute force N</text>
+<circle cx="464" cy="422" r="4" fill="#a78bfa"/>
+<text x="474" y="426" fill="#cbd7ea">full board encoded</text>
+<circle cx="629" cy="422" r="4" fill="#4fd1c5"/>
+<text x="639" y="426" fill="#cbd7ea">QAOA sub-problem</text>
+</svg>

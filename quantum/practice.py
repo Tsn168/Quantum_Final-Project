@@ -155,7 +155,7 @@ def step2_ideal_qaoa():
     best = int(feasible_idx[prob[feasible_idx].argmax()])
     bitstring = format(best, f'0{n}b')
     digits = _decode_onehot(best, offsets, group)
-    circuit = build_ansatz(n, cost, params[:DEFAULT_P], params[DEFAULT_P:])
+    circuit = build_ansatz(n, cost, params[:DEFAULT_P], params[DEFAULT_P:], offsets)
 
     print(f"  sub-cells (4): {cells}")
     print(f"  candidates:    {[c for _, c in group]}")
@@ -191,7 +191,7 @@ def step3_noise():
     initial = init_onehot(offsets, n)
     prob, _, _, params = optimize(
         cost, n, initial, DEFAULT_P, DEFAULT_MAXITER, DEFAULT_RESTARTS, seed=1)
-    qc_q = build_ansatz(n, cost, params[:DEFAULT_P], params[DEFAULT_P:])
+    qc_q = build_ansatz(n, cost, params[:DEFAULT_P], params[DEFAULT_P:], offsets)
     qc_q.measure_all()
     feasible = set((cost <= cost.min() + 1e-6).nonzero()[0].tolist())
     q_ideal = _p_feasible(simulate(qc_q, scale=0.0), feasible)
