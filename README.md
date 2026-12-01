@@ -251,7 +251,7 @@ The backend modules use `easy` for 4×4 and `hard` for 9×9. Call `generate_puzz
   - Easy → *"Grover's Search — quadratic speedup in oracle calls (√N vs N)"*
   - Hard → *"QAOA — quantum optimization on the sub-problem"*
 - [x] Integrate with the backend over REST + WebSocket (coordinate with Taingchay) — `frontend/src/api/client.js` `watchRace()` consumes `WS /ws/{id}`
-- [ ] Run final integration testing across all five modules
+- [x] Run final integration testing across all five modules (`tests/test_integration.py` — real Grover/QAOA, no mocks; run `python -m pytest tests -q` from the repo root)
 - [x] Manage the GitHub repo: branch strategy, pull requests, merge conflicts
 
 ---
