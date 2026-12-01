@@ -4,11 +4,14 @@ Endpoints follow docs/api-contract.md. Game logic lives in backend/game_engine.p
 the cost-comparison payloads live in benchmarks/cost.py (Rayu).
 """
 
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from backend.game_engine import GameEngine
+from backend.game_engine import GameEngine, shutdown_quantum_worker, warm_quantum_worker
 
 from benchmarks.cost import results_screen_payload
 
@@ -22,7 +25,19 @@ class SubmitRequest(BaseModel):
     time_ms: float | None = None
 
 
-app = FastAPI(title="QuSud Race API")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Warm the quantum worker once so the first race is not slowed by Qiskit's
+    # import cost. A startup failure is non-fatal: per-solve errors are reported.
+    try:
+        await asyncio.to_thread(warm_quantum_worker)
+    except Exception:
+        pass
+    yield
+    shutdown_quantum_worker()
+
+
+app = FastAPI(title="QuSud Race API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],

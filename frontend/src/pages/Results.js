@@ -102,9 +102,9 @@ function Results({ results, race, onPlayAgain }) {
       <p className="footnote">
         {level === 'easy'
           ? 'Grover’s search needs about √N checks where brute-force search needs about N. '
-          : 'QAOA treats the puzzle as an optimization problem; it has no proven speed-up. '}
-        The quantum algorithm is slower in real time because its qubits are simulated on an
-        ordinary computer.
+          : 'QAOA treats the puzzle as an optimization problem and often needs far fewer searches than the classical solver. '}
+        Note: the quantum circuit is simulated on an ordinary computer, so the race animation
+        and timing reflect simulator effort, not a proven quantum speed-up.
       </p>
 
       <button className="btn btn-primary" onClick={onPlayAgain}>Play again</button>
