@@ -152,6 +152,50 @@ class GameApiTests(unittest.TestCase):
         self.assertEqual(events["classical"]["status"], "done")
         self.assertEqual(events["quantum"]["reason"], "timeout")
 
+    def test_comparison_route_reports_grover_n_vs_sqrt_n(self):
+        game = self.new_game("easy")
+        with mock.patch.object(game_engine, "run_quantum_process", fake_grover):
+            self.client.post(f"/game/{game['game_id']}/solve")
+        comparison = self.client.get(f"/game/{game['game_id']}/comparison").json()
+        self.assertEqual(comparison["level"], "easy")
+        grover = comparison["grover"]
+        self.assertEqual(grover["empty_cells"], 3)
+        self.assertEqual(grover["search_space"], 64)
+        self.assertEqual(grover["quantum_searches"], 6)
+        self.assertTrue(grover["measured_matches_theory"])
+        self.assertIn("10.7×", grover["headline"])
+        self.assertEqual(comparison["classical"]["metric"], "checks")
+
+    def test_comparison_route_reports_the_qaoa_ratio_on_hard(self):
+        game = self.new_game("hard")
+        raw = {
+            "status": "done",
+            "reason": None,
+            "solution": engine.get(game["game_id"]).solution,
+            "measurement_counts": {},
+            "circuit_evaluations": 150,
+            "cost_history": [3.0, 1.0],
+            "qubits": 9,
+            "circuit_depth": 40,
+            "approximation_ratio": 0.87,
+            "feasible_probability": 0.22,
+            "optimal_cost": 0.0,
+            "sub_cells": [[0, 0]],
+            "sub_values": [3],
+        }
+        with mock.patch.object(game_engine, "run_quantum_process", return_value=("ok", raw)):
+            self.client.post(f"/game/{game['game_id']}/solve")
+        comparison = self.client.get(f"/game/{game['game_id']}/comparison").json()
+        self.assertEqual(comparison["level"], "hard")
+        qaoa = comparison["qaoa"]
+        self.assertEqual(qaoa["approximation_ratio"], 0.87)
+        self.assertEqual(qaoa["circuit_evaluations"], 150)
+        self.assertEqual(qaoa["classical_checks"], comparison["classical"]["value"])
+        self.assertTrue(qaoa["quantum_found_the_answer"])
+
+    def test_comparison_route_404s_for_an_unknown_game(self):
+        self.assertEqual(self.client.get("/game/nope/comparison").status_code, 404)
+
 
 class MeasurementParsingTests(unittest.TestCase):
     def test_most_frequent_bitstring_becomes_the_board(self):

@@ -12,6 +12,7 @@ import multiprocessing
 import os
 import secrets
 import sys
+import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -107,43 +108,131 @@ def _run_qaoa(board: list[list[int]]) -> dict:
     _quantum_import_path()
     import qaoa
 
-    return qaoa.run(board)
+    # Live race uses QAOA's shallow p=1 effort so the simulated circuit does
+    # less emulation work per solve (see qaoa.RACE_*); research experiments
+    # keep the deeper DEFAULT_* effort. Solutions stay fully verified.
+    return qaoa.run(board, p=qaoa.RACE_P, maxiter=qaoa.RACE_MAXITER,
+                    restarts=qaoa.RACE_RESTARTS)
 
 
 QUANTUM_RUNNERS = {"grover": _run_grover, "qaoa": _run_qaoa}
 
 
-def _quantum_worker(algorithm: str, board: list[list[int]], conn) -> None:
-    try:
-        conn.send(("ok", QUANTUM_RUNNERS[algorithm](board)))
-    except BaseException as error:  # report anything, including import errors
-        conn.send(("error", f"{type(error).__name__}: {error}"))
-    finally:
-        conn.close()
+# ── Warm quantum worker ──────────────────────────────────────────────────────
+#
+# Importing qiskit + numpy costs ~0.4-0.6 s in a fresh interpreter. Spawning a
+# new process for every solve charged that startup to the quantum player, so its
+# race time measured interpreter boot, not the algorithm (the solver itself runs
+# in ~25-70 ms). One warm, long-lived child now pays the import cost once at
+# startup; each solve measures only the solver. The child is still a separate
+# process, so a slow or hung circuit can be killed exactly as before.
+
+_WORKER_WARMUP_TIMEOUT_S = 120.0
+
+
+def _worker_main(conn) -> None:
+    """Child loop: load the quantum stack once, then solve boards on demand."""
+    _quantum_import_path()
+    for module_name in ("grover", "qaoa"):
+        try:
+            __import__(module_name)
+        except Exception:  # a missing algorithm is reported per solve, not here
+            pass
+    conn.send(("ready", None))
+    while True:
+        try:
+            algorithm, board = conn.recv()
+        except (EOFError, OSError):
+            break
+        if algorithm is None:  # shutdown request
+            break
+        try:
+            conn.send(("ok", QUANTUM_RUNNERS[algorithm](board)))
+        except BaseException as error:  # report anything, keep the worker alive
+            conn.send(("error", f"{type(error).__name__}: {error}"))
+    conn.close()
+
+
+class _QuantumWorker:
+    """A single warm child process, restarted after a crash or timeout."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._process = None
+        self._conn = None
+
+    def _start(self) -> None:
+        context = multiprocessing.get_context("spawn")
+        parent, child = context.Pipe(duplex=True)
+        process = context.Process(target=_worker_main, args=(child,), daemon=True)
+        process.start()
+        child.close()
+        self._process, self._conn = process, parent
+        if not self._conn.poll(_WORKER_WARMUP_TIMEOUT_S):
+            self._stop()
+            raise RuntimeError("quantum worker did not warm up in time")
+        status, payload = self._conn.recv()
+        if status != "ready":
+            self._stop()
+            raise RuntimeError(f"quantum worker failed to warm up: {payload}")
+
+    def _stop(self) -> None:
+        if self._conn is not None:
+            try:
+                self._conn.close()
+            except OSError:
+                pass
+        if self._process is not None:
+            if self._process.is_alive():
+                self._process.terminate()
+            self._process.join(5)
+        self._process = self._conn = None
+
+    def warm(self) -> None:
+        with self._lock:
+            if self._process is None or not self._process.is_alive():
+                self._stop()
+                self._start()
+
+    def call(self, algorithm: str, board, timeout_s: float) -> tuple[str, object]:
+        with self._lock:
+            try:
+                if self._process is None or not self._process.is_alive():
+                    self._stop()
+                    self._start()
+                self._conn.send((algorithm, board))
+                if not self._conn.poll(timeout_s):
+                    self._stop()  # hung circuit: kill it; the next call restarts
+                    return "timeout", None
+                return self._conn.recv()
+            except (EOFError, BrokenPipeError, OSError) as error:
+                self._stop()
+                return "error", f"quantum worker crashed: {error}"
+            except Exception as error:  # startup/warm-up failure
+                self._stop()
+                return "error", f"quantum worker unavailable: {error}"
+
+
+_WORKER = _QuantumWorker()
+
+
+def warm_quantum_worker() -> None:
+    """Start the warm worker now (call once from the app's startup hook)."""
+    _WORKER.warm()
+
+
+def shutdown_quantum_worker() -> None:
+    """Terminate the worker when the app stops."""
+    _WORKER._stop()
 
 
 def run_quantum_process(algorithm: str, board: list[list[int]], timeout_s: float) -> tuple[str, object]:
-    """Run one quantum solver in a child process.
+    """Run one quantum solver in the warm child process.
 
     Returns ``("ok", raw_result)``, ``("timeout", None)`` or ``("error", message)``.
-    On timeout the child is terminated so it stops using the CPU.
+    On timeout the child is killed and restarted on the next call.
     """
-    context = multiprocessing.get_context("spawn")
-    receiver, sender = context.Pipe(duplex=False)
-    process = context.Process(target=_quantum_worker, args=(algorithm, board, sender), daemon=True)
-    process.start()
-    sender.close()
-    try:
-        if not receiver.poll(timeout_s):
-            return "timeout", None
-        return receiver.recv()
-    except EOFError:
-        return "error", f"quantum process exited with code {process.exitcode}"
-    finally:
-        receiver.close()
-        if process.is_alive():
-            process.terminate()
-        process.join(5)
+    return _WORKER.call(algorithm, board, timeout_s)
 
 
 # ── SolverResult builders ────────────────────────────────────────────────────
@@ -220,6 +309,12 @@ def qaoa_result(raw: dict, givens, answer, time_ms: float) -> dict:
         "correct": solution is not None and solution == answer and is_valid_solution(givens, solution),
         "time_ms": time_ms,
         "search_cost": {"metric": "circuit_evaluations", "value": evaluations},
+        # QAOA's quality data (Rayu, benchmarks/cost.py): the ratio says how
+        # good the distribution was, the sub-problem says what it optimized.
+        "sub_cells": raw.get("sub_cells"),
+        "sub_values": raw.get("sub_values"),
+        "optimal_cost": raw.get("optimal_cost"),
+        "feasible_probability": raw.get("feasible_probability"),
         "quantum": {
             "mode": quantum.get("mode", raw.get("mode", "ideal")),
             "qubits": raw.get("qubits", quantum.get("qubits")),

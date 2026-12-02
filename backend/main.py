@@ -1,13 +1,19 @@
 """HTTP API entry point for the QuSud Race backend.
 
-Endpoints follow docs/api-contract.md. Game logic lives in backend/game_engine.py.
+Endpoints follow docs/api-contract.md. Game logic lives in backend/game_engine.py;
+the cost-comparison payloads live in benchmarks/cost.py (Rayu).
 """
+
+import asyncio
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from backend.game_engine import GameEngine
+from backend.game_engine import GameEngine, shutdown_quantum_worker, warm_quantum_worker
+
+from benchmarks.cost import results_screen_payload
 
 
 class GameRequest(BaseModel):
@@ -19,7 +25,19 @@ class SubmitRequest(BaseModel):
     time_ms: float | None = None
 
 
-app = FastAPI(title="QuSud Race API")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Warm the quantum worker once so the first race is not slowed by Qiskit's
+    # import cost. A startup failure is non-fatal: per-solve errors are reported.
+    try:
+        await asyncio.to_thread(warm_quantum_worker)
+    except Exception:
+        pass
+    yield
+    shutdown_quantum_worker()
+
+
+app = FastAPI(title="QuSud Race API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
@@ -73,6 +91,19 @@ def get_results(game_id: str) -> dict:
     """The three-way comparison for the results screen."""
     _session_or_404(game_id)
     return engine.results(game_id)
+
+
+@app.get("/game/{game_id}/comparison")
+def get_comparison(game_id: str) -> dict:
+    """The cost comparison the results screen shows (Rayu, benchmarks/cost.py).
+
+    Separate from `/results` so the existing contract keeps its exact shape:
+    this endpoint adds the Grover √N-vs-N block (Easy) or the QAOA
+    approximation-ratio block (Hard) on top of it.
+    """
+    _session_or_404(game_id)
+    results = engine.results(game_id)
+    return results_screen_payload(results["level"], results)
 
 
 @app.websocket("/ws/{game_id}")

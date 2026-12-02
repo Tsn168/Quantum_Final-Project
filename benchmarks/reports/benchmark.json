@@ -1,0 +1,2154 @@
+{
+  "generated_at": "2026-11-30T17:02:31",
+  "seed": 0,
+  "suites": [
+    {
+      "level": "easy",
+      "count": 3,
+      "seed": 0,
+      "runs": [
+        {
+          "level": "easy",
+          "seed": 0,
+          "givens": [
+            [
+              1,
+              2,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              0
+            ],
+            [
+              0,
+              4,
+              1,
+              3
+            ]
+          ],
+          "players": {
+            "human": {
+              "player": "human",
+              "algorithm": "by hand",
+              "simulated": true,
+              "time_ms": 14400.0
+            },
+            "classical": {
+              "player": "classical",
+              "algorithm": "ml",
+              "solution": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                [
+                  4,
+                  3,
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  1,
+                  4,
+                  2
+                ],
+                [
+                  2,
+                  4,
+                  1,
+                  3
+                ]
+              ],
+              "correct": true,
+              "time_ms": 0.3984680006396957,
+              "search_cost": {
+                "metric": "checks",
+                "value": 8
+              },
+              "quantum": null
+            },
+            "quantum": {
+              "player": "quantum",
+              "algorithm": "grover",
+              "status": "done",
+              "reason": null,
+              "solution": [
+                [
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                [
+                  4,
+                  3,
+                  2,
+                  1
+                ],
+                [
+                  3,
+                  1,
+                  4,
+                  2
+                ],
+                [
+                  2,
+                  4,
+                  1,
+                  3
+                ]
+              ],
+              "time_ms": 1298.3682379999664,
+              "search_cost": {
+                "metric": "oracle_calls",
+                "value": 6
+              },
+              "qubits": 55,
+              "circuit_depth": 3045,
+              "searched_cells": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  2,
+                  3
+                ],
+                [
+                  1,
+                  3
+                ]
+              ],
+              "quantum": {
+                "mode": "ideal",
+                "qubits": 55,
+                "circuit_depth": 3045,
+                "shots": 2048,
+                "measurement_counts": {
+                  "01001110101100010110011110011000": 1,
+                  "01001110101100010010011111011000": 2034,
+                  "01001110101100011010011110011000": 1,
+                  "01001110011100010010011110011000": 1,
+                  "01001110101100010110011111011000": 2,
+                  "01001110111100010010011110011000": 1,
+                  "01001110101100010010011101011000": 1,
+                  "01001110111100011010011100011000": 1,
+                  "01001110111100010010011100011000": 1,
+                  "01001110011100011110011110011000": 1,
+                  "01001110111100011110011111011000": 1,
+                  "01001110111100010110011100011000": 1,
+                  "01001110001100011010011110011000": 1,
+                  "01001110111100011010011110011000": 1
+                },
+                "cost_history": null,
+                "approximation_ratio": null
+              },
+              "correct": true
+            }
+          },
+          "comparison": {
+            "time_ms": {
+              "human": 14400.0,
+              "classical": 0.3984680006396957,
+              "quantum": 1298.3682379999664
+            },
+            "correct": {
+              "classical": true,
+              "quantum": true
+            },
+            "search_cost": {
+              "classical": 8,
+              "quantum": 6
+            },
+            "grover": {
+              "metric": "oracle_calls",
+              "board_size": 4,
+              "empty_cells": 3,
+              "search_space": 64,
+              "brute_force_searches": 64,
+              "quantum_searches": 6,
+              "speedup": 10.67,
+              "formula": "classical N vs Grover (\u03c0/4)\u00b7\u221aN",
+              "algorithm": "grover",
+              "measured_searches": 6,
+              "measured_matches_theory": true,
+              "headline": "Grover needed 6 oracle calls for 64 possible boards; brute force needs 64. That is 10.7\u00d7 fewer searches."
+            }
+          }
+        },
+        {
+          "level": "easy",
+          "seed": 1,
+          "givens": [
+            [
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              4,
+              0,
+              3
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              1,
+              4,
+              2
+            ]
+          ],
+          "players": {
+            "human": {
+              "player": "human",
+              "algorithm": "by hand",
+              "simulated": true,
+              "time_ms": 16200.0
+            },
+            "classical": {
+              "player": "classical",
+              "algorithm": "ml",
+              "solution": [
+                [
+                  2,
+                  3,
+                  1,
+                  4
+                ],
+                [
+                  1,
+                  4,
+                  2,
+                  3
+                ],
+                [
+                  4,
+                  2,
+                  3,
+                  1
+                ],
+                [
+                  3,
+                  1,
+                  4,
+                  2
+                ]
+              ],
+              "correct": true,
+              "time_ms": 0.3450720014370745,
+              "search_cost": {
+                "metric": "checks",
+                "value": 9
+              },
+              "quantum": null
+            },
+            "quantum": {
+              "player": "quantum",
+              "algorithm": "grover",
+              "status": "done",
+              "reason": null,
+              "solution": [
+                [
+                  2,
+                  3,
+                  1,
+                  4
+                ],
+                [
+                  1,
+                  4,
+                  2,
+                  3
+                ],
+                [
+                  4,
+                  2,
+                  3,
+                  1
+                ],
+                [
+                  3,
+                  1,
+                  4,
+                  2
+                ]
+              ],
+              "time_ms": 1319.3092089986749,
+              "search_cost": {
+                "metric": "oracle_calls",
+                "value": 6
+              },
+              "qubits": 56,
+              "circuit_depth": 3214,
+              "searched_cells": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "quantum": {
+                "mode": "ideal",
+                "qubits": 56,
+                "circuit_depth": 3214,
+                "shots": 2048,
+                "measurement_counts": {
+                  "10110001000110110110110011100110": 1,
+                  "10110001000110110110110011010110": 1,
+                  "10110001000110110110111111011110": 1,
+                  "10110001000110110110111011100010": 1,
+                  "10110001000110110110111011001010": 1,
+                  "10110001000110110110111011000110": 1,
+                  "10110001000110110110110011000110": 2042
+                },
+                "cost_history": null,
+                "approximation_ratio": null
+              },
+              "correct": true
+            }
+          },
+          "comparison": {
+            "time_ms": {
+              "human": 16200.0,
+              "classical": 0.3450720014370745,
+              "quantum": 1319.3092089986749
+            },
+            "correct": {
+              "classical": true,
+              "quantum": true
+            },
+            "search_cost": {
+              "classical": 9,
+              "quantum": 6
+            },
+            "grover": {
+              "metric": "oracle_calls",
+              "board_size": 4,
+              "empty_cells": 3,
+              "search_space": 64,
+              "brute_force_searches": 64,
+              "quantum_searches": 6,
+              "speedup": 10.67,
+              "formula": "classical N vs Grover (\u03c0/4)\u00b7\u221aN",
+              "algorithm": "grover",
+              "measured_searches": 6,
+              "measured_matches_theory": true,
+              "headline": "Grover needed 6 oracle calls for 64 possible boards; brute force needs 64. That is 10.7\u00d7 fewer searches."
+            }
+          }
+        },
+        {
+          "level": "easy",
+          "seed": 2,
+          "givens": [
+            [
+              0,
+              1,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              0,
+              4,
+              1
+            ],
+            [
+              0,
+              0,
+              3,
+              2
+            ]
+          ],
+          "players": {
+            "human": {
+              "player": "human",
+              "algorithm": "by hand",
+              "simulated": true,
+              "time_ms": 16200.0
+            },
+            "classical": {
+              "player": "classical",
+              "algorithm": "ml",
+              "solution": [
+                [
+                  3,
+                  1,
+                  2,
+                  4
+                ],
+                [
+                  4,
+                  2,
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  3,
+                  4,
+                  1
+                ],
+                [
+                  1,
+                  4,
+                  3,
+                  2
+                ]
+              ],
+              "correct": true,
+              "time_ms": 0.6553379989782115,
+              "search_cost": {
+                "metric": "checks",
+                "value": 9
+              },
+              "quantum": null
+            },
+            "quantum": {
+              "player": "quantum",
+              "algorithm": "grover",
+              "status": "done",
+              "reason": null,
+              "solution": [
+                [
+                  3,
+                  1,
+                  2,
+                  4
+                ],
+                [
+                  4,
+                  2,
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  3,
+                  4,
+                  1
+                ],
+                [
+                  1,
+                  4,
+                  3,
+                  2
+                ]
+              ],
+              "time_ms": 2384.1161119999015,
+              "search_cost": {
+                "metric": "oracle_calls",
+                "value": 6
+              },
+              "qubits": 56,
+              "circuit_depth": 3225,
+              "searched_cells": [
+                [
+                  0,
+                  3
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  0,
+                  0
+                ]
+              ],
+              "quantum": {
+                "mode": "ideal",
+                "qubits": 56,
+                "circuit_depth": 3225,
+                "shots": 2048,
+                "measurement_counts": {
+                  "10011100001101100111101100100011": 1,
+                  "10011100001101100111101101100011": 1,
+                  "10011100001101100100101111100001": 2046
+                },
+                "cost_history": null,
+                "approximation_ratio": null
+              },
+              "correct": true
+            }
+          },
+          "comparison": {
+            "time_ms": {
+              "human": 16200.0,
+              "classical": 0.6553379989782115,
+              "quantum": 2384.1161119999015
+            },
+            "correct": {
+              "classical": true,
+              "quantum": true
+            },
+            "search_cost": {
+              "classical": 9,
+              "quantum": 6
+            },
+            "grover": {
+              "metric": "oracle_calls",
+              "board_size": 4,
+              "empty_cells": 3,
+              "search_space": 64,
+              "brute_force_searches": 64,
+              "quantum_searches": 6,
+              "speedup": 10.67,
+              "formula": "classical N vs Grover (\u03c0/4)\u00b7\u221aN",
+              "algorithm": "grover",
+              "measured_searches": 6,
+              "measured_matches_theory": true,
+              "headline": "Grover needed 6 oracle calls for 64 possible boards; brute force needs 64. That is 10.7\u00d7 fewer searches."
+            }
+          }
+        }
+      ],
+      "summary": {
+        "classical": {
+          "correct_rate": 1.0,
+          "time_ms_mean": 0.4662926670183272,
+          "time_ms_median": 0.3984680006396957,
+          "search_cost_mean": 8.666666666666666,
+          "search_cost_total": 26
+        },
+        "quantum": {
+          "correct_rate": 1.0,
+          "time_ms_mean": 1667.2645196661808,
+          "time_ms_median": 1319.3092089986749,
+          "search_cost_mean": 6,
+          "search_cost_total": 18
+        }
+      }
+    },
+    {
+      "level": "hard",
+      "count": 3,
+      "seed": 0,
+      "runs": [
+        {
+          "level": "hard",
+          "seed": 0,
+          "givens": [
+            [
+              8,
+              0,
+              0,
+              0,
+              1,
+              2,
+              0,
+              7,
+              5
+            ],
+            [
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              7,
+              0,
+              8,
+              0,
+              3
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              5,
+              4,
+              0,
+              0,
+              6
+            ],
+            [
+              9,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              4
+            ],
+            [
+              7,
+              5,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              3,
+              0,
+              0
+            ],
+            [
+              0,
+              6,
+              0,
+              0,
+              8,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              5,
+              4,
+              0,
+              0,
+              0,
+              7,
+              0,
+              0,
+              0
+            ]
+          ],
+          "players": {
+            "human": {
+              "player": "human",
+              "algorithm": "by hand",
+              "simulated": true,
+              "time_ms": 97200.0
+            },
+            "classical": {
+              "player": "classical",
+              "algorithm": "ml",
+              "solution": [
+                [
+                  8,
+                  9,
+                  3,
+                  4,
+                  1,
+                  2,
+                  6,
+                  7,
+                  5
+                ],
+                [
+                  6,
+                  7,
+                  5,
+                  8,
+                  9,
+                  3,
+                  4,
+                  1,
+                  2
+                ],
+                [
+                  4,
+                  1,
+                  2,
+                  6,
+                  7,
+                  5,
+                  8,
+                  9,
+                  3
+                ],
+                [
+                  1,
+                  2,
+                  8,
+                  7,
+                  5,
+                  4,
+                  9,
+                  3,
+                  6
+                ],
+                [
+                  9,
+                  3,
+                  6,
+                  1,
+                  2,
+                  8,
+                  7,
+                  5,
+                  4
+                ],
+                [
+                  7,
+                  5,
+                  4,
+                  9,
+                  3,
+                  6,
+                  1,
+                  2,
+                  8
+                ],
+                [
+                  2,
+                  8,
+                  9,
+                  5,
+                  4,
+                  1,
+                  3,
+                  6,
+                  7
+                ],
+                [
+                  3,
+                  6,
+                  7,
+                  2,
+                  8,
+                  9,
+                  5,
+                  4,
+                  1
+                ],
+                [
+                  5,
+                  4,
+                  1,
+                  3,
+                  6,
+                  7,
+                  2,
+                  8,
+                  9
+                ]
+              ],
+              "correct": true,
+              "time_ms": 58.610619000319275,
+              "search_cost": {
+                "metric": "checks",
+                "value": 61
+              },
+              "quantum": null
+            },
+            "quantum": {
+              "player": "quantum",
+              "algorithm": "qaoa",
+              "status": "did_not_finish",
+              "reason": "no valid completion",
+              "solution": null,
+              "time_ms": 247.4761129997205,
+              "search_cost": {
+                "metric": "circuit_evaluations",
+                "value": 73
+              },
+              "qubits": 12,
+              "circuit_depth": 11,
+              "sub_cells": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ],
+                [
+                  0,
+                  6
+                ]
+              ],
+              "sub_values": [
+                3,
+                6,
+                9,
+                4
+              ],
+              "approximation_ratio": 0.9133984560803179,
+              "feasible_probability": 0.09722280449157215,
+              "optimal_cost": 0.0,
+              "cost_history": [
+                19.55478601916181,
+                18.15470093568343,
+                17.03426724818489,
+                37.22098837083755,
+                48.41753765822865,
+                25.481546093160212,
+                37.74306366859675,
+                17.15669551545753,
+                16.286240309914128,
+                17.367078138620673,
+                16.33264862378794,
+                16.19424374085394,
+                17.901255181170047,
+                16.474508170049866,
+                15.192344836580027,
+                14.962050213986462,
+                14.980776377897854,
+                15.07246743830654,
+                14.722743803611694,
+                14.87269743264355,
+                14.736069039726035,
+                14.723480496949508,
+                14.759788103169551,
+                14.722546429339133,
+                14.730304476400047,
+                14.72295791393408,
+                14.734444999389746,
+                14.72381056461571,
+                14.722448333131398,
+                14.723404462389393,
+                14.722514544885794,
+                14.722262466345967,
+                14.722316599770158,
+                14.722301205782534
+              ],
+              "quantum": {
+                "mode": "ideal",
+                "qubits": 12,
+                "circuit_depth": 11,
+                "shots": 1024,
+                "measurement_counts": {
+                  "010010100001": 25,
+                  "010001001001": 24,
+                  "100100010001": 20,
+                  "001100000110": 20,
+                  "010100000101": 19,
+                  "010010010001": 19,
+                  "001010000101": 19,
+                  "010010001010": 18,
+                  "001001000110": 18,
+                  "010100001001": 18,
+                  "010100001010": 18,
+                  "001001000101": 17,
+                  "100001100001": 17,
+                  "100100000110": 17,
+                  "100100100001": 17
+                },
+                "cost_history": [
+                  19.55478601916181,
+                  18.15470093568343,
+                  17.03426724818489,
+                  37.22098837083755,
+                  48.41753765822865,
+                  25.481546093160212,
+                  37.74306366859675,
+                  17.15669551545753,
+                  16.286240309914128,
+                  17.367078138620673,
+                  16.33264862378794,
+                  16.19424374085394,
+                  17.901255181170047,
+                  16.474508170049866,
+                  15.192344836580027,
+                  14.962050213986462,
+                  14.980776377897854,
+                  15.07246743830654,
+                  14.722743803611694,
+                  14.87269743264355,
+                  14.736069039726035,
+                  14.723480496949508,
+                  14.759788103169551,
+                  14.722546429339133,
+                  14.730304476400047,
+                  14.72295791393408,
+                  14.734444999389746,
+                  14.72381056461571,
+                  14.722448333131398,
+                  14.723404462389393,
+                  14.722514544885794,
+                  14.722262466345967,
+                  14.722316599770158,
+                  14.722301205782534
+                ],
+                "approximation_ratio": 0.9133984560803179
+              },
+              "correct": false
+            }
+          },
+          "comparison": {
+            "time_ms": {
+              "human": 97200.0,
+              "classical": 58.610619000319275,
+              "quantum": 247.4761129997205
+            },
+            "correct": {
+              "classical": true,
+              "quantum": false
+            },
+            "search_cost": {
+              "classical": 61,
+              "quantum": 73
+            },
+            "qaoa": {
+              "algorithm": "qaoa",
+              "mode": "ideal",
+              "approximation_ratio": 0.913,
+              "feasible_probability": 0.097,
+              "circuit_evaluations": 73,
+              "sub_cells": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  3
+                ],
+                [
+                  0,
+                  6
+                ]
+              ],
+              "sub_values": [
+                3,
+                6,
+                9,
+                4
+              ],
+              "classical_checks": 61,
+              "optimal_cost": 0.0,
+              "quantum_found_the_answer": false,
+              "classical_found_the_answer": true,
+              "headline": "QAOA's distribution scored 0.91 of the best possible after 73 circuit evaluations; the classical solver needed 61 rule checks to complete a board. QAOA's output is an optimizer's approximation, not a proof."
+            }
+          }
+        },
+        {
+          "level": "hard",
+          "seed": 1,
+          "givens": [
+            [
+              2,
+              3,
+              6,
+              9,
+              0,
+              0,
+              7,
+              5,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              4,
+              0,
+              3,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              6,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              7,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              0,
+              0,
+              0,
+              0,
+              5,
+              2,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              8,
+              1,
+              2,
+              9,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              3,
+              5
+            ],
+            [
+              7,
+              8,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              5,
+              0,
+              0,
+              6,
+              0,
+              0,
+              9
+            ]
+          ],
+          "players": {
+            "human": {
+              "player": "human",
+              "algorithm": "by hand",
+              "simulated": true,
+              "time_ms": 99000.0
+            },
+            "classical": {
+              "player": "classical",
+              "algorithm": "ml",
+              "solution": [
+                [
+                  2,
+                  3,
+                  6,
+                  9,
+                  8,
+                  1,
+                  7,
+                  5,
+                  4
+                ],
+                [
+                  9,
+                  1,
+                  8,
+                  5,
+                  4,
+                  7,
+                  3,
+                  2,
+                  6
+                ],
+                [
+                  5,
+                  7,
+                  4,
+                  2,
+                  6,
+                  3,
+                  1,
+                  9,
+                  8
+                ],
+                [
+                  8,
+                  2,
+                  1,
+                  4,
+                  7,
+                  9,
+                  5,
+                  6,
+                  3
+                ],
+                [
+                  4,
+                  9,
+                  7,
+                  6,
+                  3,
+                  5,
+                  2,
+                  8,
+                  1
+                ],
+                [
+                  6,
+                  5,
+                  3,
+                  8,
+                  1,
+                  2,
+                  9,
+                  4,
+                  7
+                ],
+                [
+                  1,
+                  6,
+                  2,
+                  7,
+                  9,
+                  8,
+                  4,
+                  3,
+                  5
+                ],
+                [
+                  7,
+                  8,
+                  9,
+                  3,
+                  5,
+                  4,
+                  6,
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4,
+                  5,
+                  1,
+                  2,
+                  6,
+                  8,
+                  7,
+                  9
+                ]
+              ],
+              "correct": true,
+              "time_ms": 73.3990900007484,
+              "search_cost": {
+                "metric": "checks",
+                "value": 60
+              },
+              "quantum": null
+            },
+            "quantum": {
+              "player": "quantum",
+              "algorithm": "qaoa",
+              "status": "done",
+              "reason": null,
+              "solution": [
+                [
+                  2,
+                  3,
+                  6,
+                  9,
+                  8,
+                  1,
+                  7,
+                  5,
+                  4
+                ],
+                [
+                  9,
+                  1,
+                  8,
+                  5,
+                  4,
+                  7,
+                  3,
+                  2,
+                  6
+                ],
+                [
+                  5,
+                  7,
+                  4,
+                  2,
+                  6,
+                  3,
+                  1,
+                  9,
+                  8
+                ],
+                [
+                  8,
+                  2,
+                  1,
+                  4,
+                  7,
+                  9,
+                  5,
+                  6,
+                  3
+                ],
+                [
+                  4,
+                  9,
+                  7,
+                  6,
+                  3,
+                  5,
+                  2,
+                  8,
+                  1
+                ],
+                [
+                  6,
+                  5,
+                  3,
+                  8,
+                  1,
+                  2,
+                  9,
+                  4,
+                  7
+                ],
+                [
+                  1,
+                  6,
+                  2,
+                  7,
+                  9,
+                  8,
+                  4,
+                  3,
+                  5
+                ],
+                [
+                  7,
+                  8,
+                  9,
+                  3,
+                  5,
+                  4,
+                  6,
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4,
+                  5,
+                  1,
+                  2,
+                  6,
+                  8,
+                  7,
+                  9
+                ]
+              ],
+              "time_ms": 153.1786479990842,
+              "search_cost": {
+                "metric": "circuit_evaluations",
+                "value": 94
+              },
+              "qubits": 5,
+              "circuit_depth": 7,
+              "sub_cells": [
+                [
+                  0,
+                  4
+                ],
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  8
+                ]
+              ],
+              "sub_values": [
+                8,
+                1,
+                4
+              ],
+              "approximation_ratio": 0.7499999908306969,
+              "feasible_probability": 0.24999995758074842,
+              "optimal_cost": 0.0,
+              "cost_history": [
+                22.67233029228611,
+                22.544192449818013,
+                24.67578733461218,
+                20.24621337990254,
+                14.606238321873935,
+                16.820015685387084,
+                15.433414688206419,
+                15.542720292048957,
+                14.441519270243464,
+                13.987115078218148,
+                14.352974420334222,
+                14.01127246983107,
+                13.656992836564664,
+                13.430417536718146,
+                13.059064853170591,
+                12.72468626469969,
+                12.57977292167442,
+                12.526875816519667,
+                12.61608542826291,
+                12.506923367195606,
+                12.56824758184459,
+                12.514739887031332,
+                12.551747136175354,
+                12.50854112110697,
+                12.505406546693202,
+                12.508105504984737,
+                12.504668076833557,
+                12.503873107600647,
+                12.504007186046184,
+                12.506498731864678,
+                12.501168137412007,
+                12.501357548490668,
+                12.50353735067301,
+                12.500595897090523,
+                12.50121398571454,
+                12.500679297579602,
+                12.500453611511292,
+                12.500393493856908,
+                12.50047631859297,
+                12.500320691098912,
+                12.50020240731505,
+                12.500128427522666,
+                12.500076304760196,
+                12.500036754510516,
+                12.50001746851388,
+                12.500014709870783,
+                12.500000458465152,
+                12.50000902205022,
+                12.500003010079558,
+                12.500004800331098
+              ],
+              "quantum": {
+                "mode": "ideal",
+                "qubits": 5,
+                "circuit_depth": 7,
+                "shots": 1024,
+                "measurement_counts": {
+                  "10011": 271,
+                  "01011": 257,
+                  "01101": 252,
+                  "10101": 244
+                },
+                "cost_history": [
+                  22.67233029228611,
+                  22.544192449818013,
+                  24.67578733461218,
+                  20.24621337990254,
+                  14.606238321873935,
+                  16.820015685387084,
+                  15.433414688206419,
+                  15.542720292048957,
+                  14.441519270243464,
+                  13.987115078218148,
+                  14.352974420334222,
+                  14.01127246983107,
+                  13.656992836564664,
+                  13.430417536718146,
+                  13.059064853170591,
+                  12.72468626469969,
+                  12.57977292167442,
+                  12.526875816519667,
+                  12.61608542826291,
+                  12.506923367195606,
+                  12.56824758184459,
+                  12.514739887031332,
+                  12.551747136175354,
+                  12.50854112110697,
+                  12.505406546693202,
+                  12.508105504984737,
+                  12.504668076833557,
+                  12.503873107600647,
+                  12.504007186046184,
+                  12.506498731864678,
+                  12.501168137412007,
+                  12.501357548490668,
+                  12.50353735067301,
+                  12.500595897090523,
+                  12.50121398571454,
+                  12.500679297579602,
+                  12.500453611511292,
+                  12.500393493856908,
+                  12.50047631859297,
+                  12.500320691098912,
+                  12.50020240731505,
+                  12.500128427522666,
+                  12.500076304760196,
+                  12.500036754510516,
+                  12.50001746851388,
+                  12.500014709870783,
+                  12.500000458465152,
+                  12.50000902205022,
+                  12.500003010079558,
+                  12.500004800331098
+                ],
+                "approximation_ratio": 0.7499999908306969
+              },
+              "correct": true
+            }
+          },
+          "comparison": {
+            "time_ms": {
+              "human": 99000.0,
+              "classical": 73.3990900007484,
+              "quantum": 153.1786479990842
+            },
+            "correct": {
+              "classical": true,
+              "quantum": true
+            },
+            "search_cost": {
+              "classical": 60,
+              "quantum": 94
+            },
+            "qaoa": {
+              "algorithm": "qaoa",
+              "mode": "ideal",
+              "approximation_ratio": 0.75,
+              "feasible_probability": 0.25,
+              "circuit_evaluations": 94,
+              "sub_cells": [
+                [
+                  0,
+                  4
+                ],
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  8
+                ]
+              ],
+              "sub_values": [
+                8,
+                1,
+                4
+              ],
+              "classical_checks": 60,
+              "optimal_cost": 0.0,
+              "quantum_found_the_answer": true,
+              "classical_found_the_answer": true,
+              "headline": "QAOA's distribution scored 0.75 of the best possible after 94 circuit evaluations; the classical solver needed 60 rule checks to complete a board. QAOA's output is an optimizer's approximation, not a proof."
+            }
+          }
+        },
+        {
+          "level": "hard",
+          "seed": 2,
+          "givens": [
+            [
+              3,
+              0,
+              0,
+              7,
+              0,
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              9,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              6
+            ],
+            [
+              8,
+              6,
+              9,
+              5,
+              0,
+              0,
+              0,
+              1,
+              3
+            ],
+            [
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              9
+            ],
+            [
+              0,
+              0,
+              0,
+              9,
+              0,
+              0,
+              7,
+              0,
+              0
+            ],
+            [
+              4,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              8,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              6,
+              9,
+              2,
+              0,
+              0,
+              0,
+              3,
+              4,
+              0
+            ]
+          ],
+          "players": {
+            "human": {
+              "player": "human",
+              "algorithm": "by hand",
+              "simulated": true,
+              "time_ms": 102600.0
+            },
+            "classical": {
+              "player": "classical",
+              "algorithm": "ml",
+              "solution": [
+                [
+                  3,
+                  8,
+                  6,
+                  7,
+                  9,
+                  2,
+                  1,
+                  5,
+                  4
+                ],
+                [
+                  5,
+                  1,
+                  4,
+                  6,
+                  3,
+                  8,
+                  2,
+                  9,
+                  7
+                ],
+                [
+                  9,
+                  2,
+                  7,
+                  4,
+                  5,
+                  1,
+                  8,
+                  3,
+                  6
+                ],
+                [
+                  8,
+                  6,
+                  9,
+                  5,
+                  2,
+                  7,
+                  4,
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  7,
+                  5,
+                  3,
+                  1,
+                  4,
+                  6,
+                  8,
+                  9
+                ],
+                [
+                  1,
+                  4,
+                  3,
+                  9,
+                  8,
+                  6,
+                  7,
+                  2,
+                  5
+                ],
+                [
+                  4,
+                  3,
+                  8,
+                  2,
+                  6,
+                  9,
+                  5,
+                  7,
+                  1
+                ],
+                [
+                  7,
+                  5,
+                  1,
+                  8,
+                  4,
+                  3,
+                  9,
+                  6,
+                  2
+                ],
+                [
+                  6,
+                  9,
+                  2,
+                  1,
+                  7,
+                  5,
+                  3,
+                  4,
+                  8
+                ]
+              ],
+              "correct": true,
+              "time_ms": 153.25192700038315,
+              "search_cost": {
+                "metric": "checks",
+                "value": 122
+              },
+              "quantum": null
+            },
+            "quantum": {
+              "player": "quantum",
+              "algorithm": "qaoa",
+              "status": "done",
+              "reason": null,
+              "solution": [
+                [
+                  3,
+                  8,
+                  6,
+                  7,
+                  9,
+                  2,
+                  1,
+                  5,
+                  4
+                ],
+                [
+                  5,
+                  1,
+                  4,
+                  6,
+                  3,
+                  8,
+                  2,
+                  9,
+                  7
+                ],
+                [
+                  9,
+                  2,
+                  7,
+                  4,
+                  5,
+                  1,
+                  8,
+                  3,
+                  6
+                ],
+                [
+                  8,
+                  6,
+                  9,
+                  5,
+                  2,
+                  7,
+                  4,
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  7,
+                  5,
+                  3,
+                  1,
+                  4,
+                  6,
+                  8,
+                  9
+                ],
+                [
+                  1,
+                  4,
+                  3,
+                  9,
+                  8,
+                  6,
+                  7,
+                  2,
+                  5
+                ],
+                [
+                  4,
+                  3,
+                  8,
+                  2,
+                  6,
+                  9,
+                  5,
+                  7,
+                  1
+                ],
+                [
+                  7,
+                  5,
+                  1,
+                  8,
+                  4,
+                  3,
+                  9,
+                  6,
+                  2
+                ],
+                [
+                  6,
+                  9,
+                  2,
+                  1,
+                  7,
+                  5,
+                  3,
+                  4,
+                  8
+                ]
+              ],
+              "time_ms": 270.1234800006205,
+              "search_cost": {
+                "metric": "circuit_evaluations",
+                "value": 148
+              },
+              "qubits": 7,
+              "circuit_depth": 9,
+              "sub_cells": [
+                [
+                  3,
+                  4
+                ],
+                [
+                  3,
+                  5
+                ],
+                [
+                  3,
+                  6
+                ]
+              ],
+              "sub_values": [
+                2,
+                7,
+                4
+              ],
+              "approximation_ratio": 0.88541663250179,
+              "feasible_probability": 0.24999994130570063,
+              "optimal_cost": 0.0,
+              "cost_history": [
+                28.31995296548278,
+                28.293619641619564,
+                24.715909573186615,
+                26.324893422422676,
+                21.390967043420886,
+                24.19719485855416,
+                23.872966206461587,
+                21.385909702954525,
+                25.7287628756644,
+                21.44749971953491,
+                23.515489445508592,
+                20.68698191420893,
+                20.727376052511353,
+                20.67569302435479,
+                20.719224925580043,
+                20.70228310463773,
+                20.66419953180285,
+                20.69650818861157,
+                20.762369420653904,
+                20.50489906938482,
+                20.294733363163168,
+                20.078780739714592,
+                19.878963143828436,
+                19.655361134283815,
+                19.656772230581694,
+                19.811825325132535,
+                19.27820154366272,
+                18.818657502818354,
+                19.072369640267734,
+                18.75949138054015,
+                18.761457120628354,
+                18.693161925792975,
+                18.62373517038807,
+                18.477826409196993,
+                18.197127118560925,
+                17.670466933917876,
+                17.06035634637268,
+                17.757778795661473,
+                17.081874351680934,
+                15.978003728574155,
+                15.6834771687742,
+                15.48106976514173,
+                15.432728708172029,
+                15.451872447036799,
+                15.312119511136734,
+                15.099294094507297,
+                14.779602270417028,
+                14.390667655614656,
+                14.041872844417272,
+                13.49425235109857,
+                12.803439749913629,
+                15.287187454256246,
+                12.799558796456207,
+                12.38098653421967,
+                12.239280738639039,
+                12.300861280499484,
+                12.207702305541762,
+                12.331889406591332,
+                12.18762387778045,
+                12.06826813612263,
+                11.990157869286543,
+                12.092824510032775,
+                12.04604032706962,
+                11.906838129580805,
+                11.906787642389116,
+                11.863545416531998,
+                11.758458926341095,
+                11.686260480359802,
+                11.638053555312961,
+                11.694137761304331,
+                11.58908291175646,
+                11.493040721064773,
+                11.319757779271994,
+                11.020864528201376,
+                10.568734563520517,
+                10.057296592522494,
+                10.607402759583337,
+                10.004406236177388,
+                9.853601443395712,
+                9.629763660134376,
+                9.519739327622961,
+                9.376673280029102,
+                9.921424862271422,
+                9.362435006687113,
+                9.230137991747139,
+                9.17871469224081,
+                9.173981669643005,
+                9.166750969576244,
+                9.174997675778757,
+                9.166697496189354,
+                9.167565354381551,
+                9.1666693998568,
+                9.170012883157803,
+                9.16903560734401,
+                9.1675542849798,
+                9.166673005565539,
+                9.16685500969114,
+                9.166674393579767,
+                9.166732578770551,
+                9.166672513801227,
+                9.16672940545634
+              ],
+              "quantum": {
+                "mode": "ideal",
+                "qubits": 7,
+                "circuit_depth": 9,
+                "shots": 1024,
+                "measurement_counts": {
+                  "0101010": 96,
+                  "1001010": 94,
+                  "0101100": 93,
+                  "0110100": 92,
+                  "1010010": 86,
+                  "0110001": 85,
+                  "0110010": 85,
+                  "1001001": 82,
+                  "1001100": 79,
+                  "0101001": 79,
+                  "1010001": 78,
+                  "1010100": 75
+                },
+                "cost_history": [
+                  28.31995296548278,
+                  28.293619641619564,
+                  24.715909573186615,
+                  26.324893422422676,
+                  21.390967043420886,
+                  24.19719485855416,
+                  23.872966206461587,
+                  21.385909702954525,
+                  25.7287628756644,
+                  21.44749971953491,
+                  23.515489445508592,
+                  20.68698191420893,
+                  20.727376052511353,
+                  20.67569302435479,
+                  20.719224925580043,
+                  20.70228310463773,
+                  20.66419953180285,
+                  20.69650818861157,
+                  20.762369420653904,
+                  20.50489906938482,
+                  20.294733363163168,
+                  20.078780739714592,
+                  19.878963143828436,
+                  19.655361134283815,
+                  19.656772230581694,
+                  19.811825325132535,
+                  19.27820154366272,
+                  18.818657502818354,
+                  19.072369640267734,
+                  18.75949138054015,
+                  18.761457120628354,
+                  18.693161925792975,
+                  18.62373517038807,
+                  18.477826409196993,
+                  18.197127118560925,
+                  17.670466933917876,
+                  17.06035634637268,
+                  17.757778795661473,
+                  17.081874351680934,
+                  15.978003728574155,
+                  15.6834771687742,
+                  15.48106976514173,
+                  15.432728708172029,
+                  15.451872447036799,
+                  15.312119511136734,
+                  15.099294094507297,
+                  14.779602270417028,
+                  14.390667655614656,
+                  14.041872844417272,
+                  13.49425235109857,
+                  12.803439749913629,
+                  15.287187454256246,
+                  12.799558796456207,
+                  12.38098653421967,
+                  12.239280738639039,
+                  12.300861280499484,
+                  12.207702305541762,
+                  12.331889406591332,
+                  12.18762387778045,
+                  12.06826813612263,
+                  11.990157869286543,
+                  12.092824510032775,
+                  12.04604032706962,
+                  11.906838129580805,
+                  11.906787642389116,
+                  11.863545416531998,
+                  11.758458926341095,
+                  11.686260480359802,
+                  11.638053555312961,
+                  11.694137761304331,
+                  11.58908291175646,
+                  11.493040721064773,
+                  11.319757779271994,
+                  11.020864528201376,
+                  10.568734563520517,
+                  10.057296592522494,
+                  10.607402759583337,
+                  10.004406236177388,
+                  9.853601443395712,
+                  9.629763660134376,
+                  9.519739327622961,
+                  9.376673280029102,
+                  9.921424862271422,
+                  9.362435006687113,
+                  9.230137991747139,
+                  9.17871469224081,
+                  9.173981669643005,
+                  9.166750969576244,
+                  9.174997675778757,
+                  9.166697496189354,
+                  9.167565354381551,
+                  9.1666693998568,
+                  9.170012883157803,
+                  9.16903560734401,
+                  9.1675542849798,
+                  9.166673005565539,
+                  9.16685500969114,
+                  9.166674393579767,
+                  9.166732578770551,
+                  9.166672513801227,
+                  9.16672940545634
+                ],
+                "approximation_ratio": 0.88541663250179
+              },
+              "correct": true
+            }
+          },
+          "comparison": {
+            "time_ms": {
+              "human": 102600.0,
+              "classical": 153.25192700038315,
+              "quantum": 270.1234800006205
+            },
+            "correct": {
+              "classical": true,
+              "quantum": true
+            },
+            "search_cost": {
+              "classical": 122,
+              "quantum": 148
+            },
+            "qaoa": {
+              "algorithm": "qaoa",
+              "mode": "ideal",
+              "approximation_ratio": 0.885,
+              "feasible_probability": 0.25,
+              "circuit_evaluations": 148,
+              "sub_cells": [
+                [
+                  3,
+                  4
+                ],
+                [
+                  3,
+                  5
+                ],
+                [
+                  3,
+                  6
+                ]
+              ],
+              "sub_values": [
+                2,
+                7,
+                4
+              ],
+              "classical_checks": 122,
+              "optimal_cost": 0.0,
+              "quantum_found_the_answer": true,
+              "classical_found_the_answer": true,
+              "headline": "QAOA's distribution scored 0.89 of the best possible after 148 circuit evaluations; the classical solver needed 122 rule checks to complete a board. QAOA's output is an optimizer's approximation, not a proof."
+            }
+          }
+        }
+      ],
+      "summary": {
+        "classical": {
+          "correct_rate": 1.0,
+          "time_ms_mean": 95.0872120004836,
+          "time_ms_median": 73.3990900007484,
+          "search_cost_mean": 81,
+          "search_cost_total": 243
+        },
+        "quantum": {
+          "correct_rate": 0.6666666666666666,
+          "time_ms_mean": 223.59274699980838,
+          "time_ms_median": 247.4761129997205,
+          "search_cost_mean": 105,
+          "search_cost_total": 315
+        }
+      }
+    }
+  ]
+}

@@ -12,11 +12,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import SudokuBoard from '../components/SudokuBoard';
 import NumberPad from '../components/NumberPad';
 import SolverPanel from '../components/SolverPanel';
-import { solveGame } from '../api/client';
+import { solveGame, watchRace } from '../api/client';
 import { BOTS } from '../players';
 
 // Milliseconds per cell for the computer that needed fewer searches; the other takes 30% longer.
-const PACE = { easy: 3200, hard: 4200 };
+const PACE = { easy: 2200, hard: 2600 };
 const LABELS = { classical: 'Classical', quantum: 'Quantum' };
 
 const copy = board => board.map(row => [...row]);
@@ -63,6 +63,7 @@ function RaceView({ game, onHumanComplete }) {
   const [yourTime, setYourTime] = useState(null);
   const [solve, setSolve] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [live, setLive] = useState({});   // per-player live status from WS /ws/{id}
   const [finished, setFinished] = useState(false);
   const startedAt = useRef(Date.now());
 
@@ -75,6 +76,16 @@ function RaceView({ game, onHumanComplete }) {
         if (!cancelled) { setFailed(true); setCursors({}); }
       });
     return () => { cancelled = true; };
+  }, [game.game_id]);
+
+  // Live status/timing over WebSocket while the solvers run. The full solution
+  // still arrives from solveGame(); this only drives the live badge + elapsed ms.
+  useEffect(() => {
+    if (!game.game_id) return undefined;
+    return watchRace(game.game_id, event => {
+      if (!event.player) return;
+      setLive(prev => ({ ...prev, [event.player]: event }));
+    });
   }, [game.game_id]);
 
   // Each computer fills its own board once its result arrives.
@@ -110,7 +121,11 @@ function RaceView({ game, onHumanComplete }) {
         const rest = order.slice(k + 1);
         const probes = who === 'quantum' && rest.length > 1 ? shuffle(rest).slice(0, 2) : [];
 
-        const hop = (interval * (0.85 + Math.random() * 0.3)) / (probes.length + 2);
+        // Divide the per-cell interval across the (probes + 1) timed hops so the
+        // board finishes after exactly one `interval` per cell, whatever the
+        // probe count. (Dividing by probes+2 made the probing player — quantum —
+        // finish later than its interval, so the fewer-search bot lost the race.)
+        const hop = (interval * (0.85 + Math.random() * 0.3)) / (probes.length + 1);
         probes.forEach(([r, c], n) => later(() => moveCursor(who, { r, c, mode: 'move' }), hop * n));
         later(() => moveCursor(who, { r: target[0], c: target[1], mode: 'aim' }), hop * probes.length);
         later(() => {
@@ -206,6 +221,7 @@ function RaceView({ game, onHumanComplete }) {
             failed={failed}
             progress={{ filled: total - emptyCells(botBoards[who]).length, total }}
             raceMs={botDone[who]}
+            live={live[who]}
           >
             <SudokuBoard
               player={who}

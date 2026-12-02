@@ -94,6 +94,63 @@ Everything the results screen needs.
 }
 ```
 
+## 5b. `GET /game/{game_id}/comparison`
+
+The cost comparison the results screen's chart shows (Rayu, `benchmarks/cost.py`).
+Kept separate from `/results` so that route keeps its exact shape.
+
+Easy — Grover's √N against brute force N for the search space Grover actually
+searched (`quantum.searched_cells`):
+
+```json
+{
+  "level": "easy",
+  "grover": {
+    "metric": "oracle_calls",
+    "board_size": 4,
+    "empty_cells": 3,
+    "search_space": 64,
+    "brute_force_searches": 64,
+    "quantum_searches": 6,
+    "speedup": 10.67,
+    "measured_searches": 6,
+    "measured_matches_theory": true,
+    "formula": "classical N vs Grover (π/4)·√N",
+    "headline": "Grover needed 6 oracle calls for 64 possible boards; … 10.7× fewer searches."
+  },
+  "classical": { "metric": "checks", "value": 7, "correct": true }
+}
+```
+
+Hard — QAOA's approximation ratio next to the classical solver's own cost:
+
+```json
+{
+  "level": "hard",
+  "qaoa": {
+    "algorithm": "qaoa",
+    "mode": "ideal",
+    "approximation_ratio": 0.87,
+    "feasible_probability": 0.22,
+    "circuit_evaluations": 150,
+    "sub_cells": [[4, 2], [4, 4], [4, 5], [4, 6]],
+    "sub_values": [6, 8, 4, 9],
+    "classical_checks": 41,
+    "optimal_cost": 0.0,
+    "quantum_found_the_answer": true,
+    "classical_found_the_answer": true,
+    "headline": "QAOA's distribution scored 0.87 of the best possible …"
+  },
+  "classical": { "metric": "checks", "value": 41, "correct": true }
+}
+```
+
+`approximation_ratio` is 1.0 when the measured distribution sits entirely on
+zero-cost (valid) sub-assignments and 0.0 when it is no better than the worst
+state. It is QAOA's own quality score, not a time comparison — the quantum
+qubits are simulated, so wall-clock time is not a fair race (see the footnote
+on the results screen).
+
 ## 6. `WS /ws/{game_id}`
 
 Live progress for the race panels. On connect the server sends one message per
@@ -171,6 +228,10 @@ Used for both the classical and the quantum player.
 | `quantum.measurement_counts` | `{bitstring: count}` \| null | Grover histogram (easy) |
 | `quantum.cost_history` | number[] \| null | QAOA cost per optimizer iteration (hard) |
 | `quantum.approximation_ratio` | number \| null | QAOA only |
+| `sub_cells` | `[[r, c], ...]` \| null | QAOA only: the sub-problem it optimized |
+| `sub_values` | number[] \| null | QAOA only: the digits it committed |
+| `optimal_cost` | number \| null | QAOA only: the cost Hamiltonian's minimum (0) |
+| `feasible_probability` | number \| null | QAOA only: share of shots on valid sub-assignments |
 
 **Why `search_cost` is the headline:** the game compares how many searches each player
 needs (classical brute force ~N vs Grover ~√N). Real time is also shown, but a simulated
@@ -200,7 +261,16 @@ def run(board: list[list[int]], box: tuple[int, int], mode: str = "ideal") -> di
 # quantum/qaoa.py                 (Somnang + Rayu)
 def run(board: list[list[int]], box: tuple[int, int], mode: str = "ideal") -> dict:
     """Hard level. Returns a SolverResult with algorithm="qaoa",
-    search_cost.metric="circuit_evaluations" and quantum.cost_history filled."""
+    search_cost.metric="circuit_evaluations" and quantum.cost_history filled.
+
+    Rayu's cost Hamiltonian lives in quantum/qaoa_hamiltonian.py;
+    `build_hamiltonian(sub, size)` is what scores every basis state."""
 ```
+
+The cost comparisons on top of these shapes are pure functions in
+`benchmarks/cost.py` (`grover_payload`, `qaoa_payload`, `results_screen_payload`);
+they take a SolverResult and return the `/comparison` block above. The benchmark
+harness in `benchmarks/harness.py` runs both players on fresh puzzles and writes
+the same numbers to JSON.
 
 The backend fills `time_ms` and `correct` if a solver leaves them out.
