@@ -122,8 +122,8 @@ button, input { font: inherit; color: inherit; }
 .btn-primary { background: var(--primary); color: var(--primary-foreground); }
 .btn-primary:hover { background: #2f74e6; }
 
-.btn-ghost { background: transparent; color: var(--muted-foreground); }
-.btn-ghost:hover { background: var(--secondary); color: var(--foreground); }
+.btn-ghost { background: solid var(--secondary); color: #2f74e6; }
+.btn-ghost:hover { background: var(--secondary); border-color: var(--primary); }
 
 .badge {
   display: inline-flex;
@@ -568,6 +568,7 @@ button.cell:disabled { cursor: default; }
 .race--three .pad { max-width: min(100%, calc(100vh - 19rem)); margin-top: 0.5rem; }
 .race--three .pad-key { height: 2.25rem; }
 .race--three .hint { margin-top: 0.5rem; }
+.resign-action { display: flex; justify-content: center; margin-top: 0.5rem; }
 .race--three .board-wrap--9 { --cell-font: clamp(0.875rem, 1.9vh, 1.125rem); }
 
 .stats--compact { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: var(--step--1); }

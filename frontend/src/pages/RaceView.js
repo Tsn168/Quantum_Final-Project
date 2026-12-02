@@ -168,9 +168,21 @@ function RaceView({ game, onHumanComplete }) {
     });
   }, [finished, game.board]);
 
+  const handleResign = useCallback(() => {
+    if (finished) return;
+    const timeMs = Date.now() - startedAt.current;
+    setFinished(true);
+    setCursors({});
+    onHumanComplete(board, timeMs, { you: timeMs, ...botDone, resigned: true });
+  }, [board, botDone, finished, onHumanComplete]);
+
   const title = game.level === 'easy' ? 'Easy 4×4' : 'Hard 9×9';
   const yourFilled = total - emptyCells(board).length;
   const selectedIsGiven = selected && game.board[selected[0]][selected[1]] !== 0;
+  const canResign = game.level === 'hard'
+    && botDone.classical != null
+    && botDone.quantum != null
+    && !finished;
 
   return (
     <section>
@@ -211,6 +223,13 @@ function RaceView({ game, onHumanComplete }) {
           <p className="hint">
             Pick a cell, then type a number or use the pad. Numbers that break a rule turn red.
           </p>
+          {canResign && (
+            <div className="resign-action">
+              <button type="button" className="btn btn-primary" onClick={handleResign}>
+                Surrender and finish the race
+              </button>
+            </div>
+          )}
         </div>
 
         {BOTS.map(who => (
