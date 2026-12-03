@@ -47,7 +47,7 @@ function Clock({ startedAt, running }) {
   );
 }
 
-function RaceView({ game, onHumanComplete }) {
+function RaceView({ game, onRaceEnd }) {
   const size = game.board.length;
   const total = emptyCells(game.board).length;
 
@@ -73,7 +73,13 @@ function RaceView({ game, onHumanComplete }) {
       .then(result => { if (!cancelled) setSolve(result); })
       .catch(err => {
         console.error('Solve failed:', err);
-        if (!cancelled) { setFailed(true); setCursors({}); }
+        if (!cancelled) {
+          setFailed(true);
+          setCursors({});
+          // No solver answered, so both count as finished (gave up) for the 2-of-3 rule.
+          const gaveUp = Date.now() - startedAt.current;
+          setBotDone({ classical: gaveUp, quantum: gaveUp });
+        }
       });
     return () => { cancelled = true; };
   }, [game.game_id]);
@@ -101,7 +107,9 @@ function RaceView({ game, onHumanComplete }) {
     BOTS.forEach((who, i) => {
       const result = solve[who];
       if (!result || result.status !== 'done' || !result.solution) {
+        // This solver gave up, so it counts as finished for the 2-of-3 rule.
         moveCursor(who, null);
+        setBotDone(prev => ({ ...prev, [who]: Date.now() - startedAt.current }));
         return;
       }
       const interval = PACE[game.level] * (i === fasterIndex ? 1 : 1.3);
@@ -151,13 +159,14 @@ function RaceView({ game, onHumanComplete }) {
     if (yourTime == null && emptyCells(board).length === 0) setYourTime(Date.now() - startedAt.current);
   }, [board, yourTime]);
 
-  // The race ends when your board is full and the solvers have answered.
+  // The race ends as soon as two of the three players have finished.
+  const finishedCount = [yourTime, botDone.classical, botDone.quantum].filter(t => t != null).length;
   useEffect(() => {
-    if (finished || yourTime == null || (!solve && !failed)) return;
+    if (finished || finishedCount < 2) return;
     setFinished(true);
     setCursors({});
-    onHumanComplete(board, yourTime, { you: yourTime, ...botDone });
-  }, [finished, yourTime, solve, failed, board, botDone, onHumanComplete]);
+    onRaceEnd(yourTime != null ? board : null, { you: yourTime, ...botDone });
+  }, [finished, finishedCount, yourTime, board, botDone, onRaceEnd]);
 
   const handleInput = useCallback((r, c, digit) => {
     if (finished || game.board[r][c] !== 0) return;
