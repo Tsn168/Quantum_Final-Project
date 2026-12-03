@@ -27,19 +27,61 @@ proxy, and `wss://` works without extra configuration.
 
 ## 2. Create the Coolify resource
 
+There are two supported shapes. **Use the single container unless you have a
+reason not to** — it is one service, one domain, and no proxy configuration to
+get wrong.
+
+### Option A — single container (recommended for Coolify)
+
+`Dockerfile` (repository root) builds the React app and copies it into the
+FastAPI image, so one process serves both the page and the API on port 8000.
+
 1. **+ New** → **Resource** → **Private Repository (with GitHub App)** (or
    Public Repository) → pick `Tsn168/Quantum_Final-Project`.
-2. **Build Pack**: `Docker Compose`.
+2. **Build Pack**: `Dockerfile`.
 3. **Branch**: `main`.
-4. **Docker Compose Location**: `/docker-compose.yaml` (repository root).
-5. Save.
+4. **Dockerfile Location**: `/Dockerfile` (repository root).
+5. **Ports Exposes**: `8000`.
+6. Save.
+
+The API paths (`/levels`, `/game/...`, `/ws/...`) are registered before the
+catch-all that serves `index.html`, so they keep working. Unknown API paths
+still return **JSON 404s**; only page paths fall back to the SPA.
+
+### Option B — two containers (nginx + backend)
+
+Use `docker-compose.yaml` when you want nginx in front (long-cache headers on
+assets, a `/healthz` probe that does not touch the backend, and the backend
+sealed on an internal network).
+
+1. Same as above, but **Build Pack**: `Docker Compose`.
+2. **Docker Compose Location**: `/docker-compose.yaml` (repository root).
+
+With this shape the domain goes on the **`frontend`** service on port 80. The
+backend has no domain and no published port.
 
 ## 3. Set the domain
 
-On the `frontend` service, set **Domains** to your hostname, e.g.
-`https://qusud.example.com`, with the port Coolify derives from `expose: 80`.
-Enable **HTTPS** (Let's Encrypt). Do **not** expose the `backend` service — it
-has no published port by design.
+**Option A (single container):** put the domain on the one application and let
+Coolify derive the port from the Dockerfile's `EXPOSE 8000`:
+
+```
+https://quantum.rayucode.com
+```
+
+**Option B (compose):** put the domain on the **`frontend`** service only,
+with the internal port spelled out:
+
+```
+https://quantum.rayucode.com:80
+```
+
+Never attach a domain to the `backend` service. It has no published port, and
+routing the domain there gives `404 {"detail":"Not Found"}` on `/` because
+FastAPI has no page routes.
+
+Enable **HTTPS** (Let's Encrypt). Behind Cloudflare, set SSL/TLS mode to
+**Full** — *Flexible* causes redirect loops and 502s with this stack.
 
 > WebSocket note: Coolify's Traefik proxy forwards WebSocket upgrades out of
 > the box, but **Gzip compression must be off** for the connection to survive.
@@ -51,8 +93,9 @@ has no published port by design.
 
 ## 4. Environment variables
 
-Set these on the **backend** service in the Coolify UI. Defaults are already
-correct for the compose stack, so this step is optional unless you tune it.
+Set these on the application (Option A) or the **backend** service
+(Option B). Defaults are already correct, so this step is optional unless you
+tune it.
 
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |

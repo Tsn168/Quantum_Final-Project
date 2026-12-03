@@ -8,10 +8,13 @@ import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.game_engine import GameEngine, shutdown_quantum_worker, warm_quantum_worker
 from benchmarks.cost import results_screen_payload
@@ -55,6 +58,11 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 engine = GameEngine()
+
+# The React build, when this process also serves the SPA. The single-container
+# image copies it here; in the nginx deployment the directory does not exist
+# and nginx serves the app instead.
+STATIC_DIR = Path(os.getenv("QUSUD_STATIC_DIR", Path(__file__).resolve().parent.parent / "static"))
 
 
 @app.get("/health")
@@ -140,3 +148,47 @@ async def race_updates(websocket: WebSocket, game_id: str) -> None:
         pass
     finally:
         engine.unsubscribe(game_id, queue)
+
+
+# ── SPA (single-container deployment only) ────────────────────────────────────
+#
+# Registered last and added only when the build is present, so the nginx
+# deployment keeps its existing behaviour: there, every API route above is the
+# whole app and nginx answers the page requests.
+
+if STATIC_DIR.is_dir():
+    _INDEX = STATIC_DIR / "index.html"
+
+    # Every path the browser fetches as data rather than as a page. A 404 on
+    # one of these stays JSON so the client sees a real error.
+    _API_PREFIXES = ("/game", "/levels", "/ws", "/health")
+
+    def _is_api_path(path: str) -> bool:
+        return path == "/game" or path.startswith(_API_PREFIXES)
+
+    def _spa_page() -> FileResponse:
+        # index.html carries the hashed asset names, so a stale copy hides a
+        # deploy. The hashed files under /static are cacheable for a year.
+        return FileResponse(_INDEX, headers={"Cache-Control": "no-cache"})
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa(full_path: str) -> FileResponse:
+        """Serve a real build file, otherwise index.html for client-side routes."""
+        requested = (STATIC_DIR / full_path).resolve()
+        if full_path and requested.is_file() and STATIC_DIR in requested.parents:
+            headers = {"Cache-Control": "public, max-age=31536000, immutable"} \
+                if full_path.startswith("static/") else None
+            return FileResponse(requested, headers=headers)
+        return _spa_page()
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _api_404(request, error: StarletteHTTPException):
+        """Unknown API paths still answer JSON; page paths fall back to the SPA.
+
+        The frontend treats a non-2xx as a failure, so a mistyped /game/<id>
+        must not return index.html with a 200 — that would parse as HTML and
+        fail confusingly instead of surfacing the bad request.
+        """
+        if error.status_code == 404 and not _is_api_path(request.url.path):
+            return _spa_page()
+        return JSONResponse({"detail": error.detail}, status_code=error.status_code)

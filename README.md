@@ -129,9 +129,19 @@ All three appear side by side on the results screen, keeping the game both enter
 
 ## Deploying
 
-The repository is ready to deploy as two containers: nginx serving the React
-build and proxying the API, plus the FastAPI/Qiskit backend. One public origin,
-so there is no CORS configuration and `wss://` works out of the box.
+Two shapes are supported; pick one.
+
+**Single container (simplest for Coolify).** The root `Dockerfile` builds the
+React app into the FastAPI image, so one process serves the page and the API on
+port 8000. One app, one domain, nothing to proxy.
+
+```bash
+docker build -t qusud-race .
+docker run -p 8000:8000 qusud-race     # http://localhost:8000
+```
+
+**Two containers (nginx + backend).** Same origin, nginx in front with long
+asset caching. Use `docker-compose.yaml`.
 
 ```bash
 # Production shape (Coolify sets the domain and terminates TLS):
@@ -146,7 +156,7 @@ The full Coolify walkthrough — creating the resource, setting the domain,
 environment variables, first-deploy verification, and rollback — is in
 [`docs/deployment.md`](docs/deployment.md).
 
-> The stack runs **one backend replica by design**: game sessions and the warm
+> Both shapes run **one backend replica by design**: game sessions and the warm
 > quantum worker live in process memory.
 
 ---
