@@ -1,0 +1,13 @@
+# Local-only overlay: publishes the frontend on http://localhost:8080.
+#
+# Kept in a separate, non-auto-loaded file on purpose. `docker-compose.override.yaml`
+# would be merged automatically by Coolify too, and binding a host port there can
+# collide with Coolify's own services. Production uses docker-compose.yaml alone
+# and lets Coolify's proxy reach the container's port 80.
+#
+#   docker compose -f docker-compose.yaml -f compose.local.yaml up -d --build
+
+services:
+  frontend:
+    ports:
+      - "8080:80"

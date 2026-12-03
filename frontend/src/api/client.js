@@ -5,8 +5,18 @@
 // All game logic (puzzles, solvers, scoring) runs in the Python backend; start it first:
 //   uvicorn backend.main:app --reload        (from the repository root)
 // Backend URL (optional):    REACT_APP_API_URL=http://localhost:8000
+//
+// In a production build the SPA is served by the same origin as the API, so the
+// default is a relative path and no cross-origin request (or CORS) is involved.
 
-const API_URL  = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+const API_URL = process.env.REACT_APP_API_URL ??
+  (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:8000');
+
+function socketUrl(path) {
+  if (API_URL) return `${API_URL.replace(/^http/, 'ws')}${path}`;
+  const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${scheme}//${window.location.host}${path}`;
+}
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_URL}${path}`, {
@@ -49,7 +59,7 @@ export function watchRace(gameId, onEvent) {
   if (typeof WebSocket === 'undefined') return () => {};
   let socket;
   try {
-    socket = new WebSocket(`${API_URL.replace(/^http/, 'ws')}/ws/${gameId}`);
+    socket = new WebSocket(socketUrl(`/ws/${gameId}`));
   } catch {
     return () => {};
   }

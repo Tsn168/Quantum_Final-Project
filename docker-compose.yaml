@@ -1,0 +1,59 @@
+# Container deployment used by Coolify.
+#
+# Two services, one public origin:
+#   frontend  nginx, serves the React build and proxies /game, /levels, /ws,
+#             /health to the backend. This is the only service with a domain.
+#   backend   FastAPI + Qiskit. No published port; reachable only from the
+#             compose network, so the API cannot be hit directly.
+#
+# In Coolify: create a resource from the Git repository, pick "Docker Compose"
+# as the build pack, and set the domain on the `frontend` service (port 80).
+# Coolify's own proxy then terminates TLS and forwards wss:// to nginx.
+#
+# Environment values use ${VAR:-default} rather than literals so Coolify's UI
+# turns them into editable variables instead of frozen strings.
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      # Sessions, WebSocket subscribers and the warm quantum worker live in
+      # process memory, so this must stay a single worker (see the Dockerfile).
+      # Time budgets for the two solvers, in seconds.
+      QUSUD_GROVER_TIMEOUT: ${QUSUD_GROVER_TIMEOUT:-60}
+      QUSUD_QAOA_TIMEOUT: ${QUSUD_QAOA_TIMEOUT:-120}
+      # Grover only searches this many empty cells; the rest are completed
+      # classically. Raise it only if the race latency is acceptable.
+      QUSUD_GROVER_MAX_BLANKS: ${QUSUD_GROVER_MAX_BLANKS:-3}
+      # Requests arrive through nginx on the same origin, so this allowlist is
+      # only a fallback. Set it to the public domain if the API is ever served
+      # from a different host than the SPA.
+      QUSUD_CORS_ORIGINS: ${QUSUD_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    expose:
+      - "8000"
+    deploy:
+      resources:
+        limits:
+          # 32-qubit MPS Grover plus COBYLA's repeated statevector evaluations.
+          # Comfortably under 1 GiB in local runs; the cap keeps one runaway
+          # circuit from starving the host.
+          memory: 2G
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Coolify's proxy routes the domain to this port.
+    expose:
+      - "80"
+    deploy:
+      resources:
+        limits:
+          memory: 256M

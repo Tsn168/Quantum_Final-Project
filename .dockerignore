@@ -1,0 +1,26 @@
+# Keep the build context small and free of local state.
+.git/
+.github/
+
+# Python
+.venv/
+venv/
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node
+**/node_modules/
+frontend/build/
+
+# Local config and secrets
+.env
+.env.*
+!**/.env.example
+
+# Repo extras the server never reads
+*.pdf
+docs/figures/
+benchmarks/reports/

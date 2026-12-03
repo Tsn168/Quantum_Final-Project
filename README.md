@@ -123,6 +123,31 @@ All three appear side by side on the results screen, keeping the game both enter
 | Noisy Simulation   | FakeKolkata                                            |
 | Error Mitigation   | Mitiq                                                  |
 | Version Control    | GitHub                                                 |
+| Deployment         | Docker Compose + Coolify (see `docs/deployment.md`)      |
+
+---
+
+## Deploying
+
+The repository is ready to deploy as two containers: nginx serving the React
+build and proxying the API, plus the FastAPI/Qiskit backend. One public origin,
+so there is no CORS configuration and `wss://` works out of the box.
+
+```bash
+# Production shape (Coolify sets the domain and terminates TLS):
+docker compose up -d --build
+
+# Locally, to get a published port on http://localhost:8080:
+docker compose -f docker-compose.yaml -f compose.local.yaml up -d --build
+docker compose -f docker-compose.yaml -f compose.local.yaml down
+```
+
+The full Coolify walkthrough — creating the resource, setting the domain,
+environment variables, first-deploy verification, and rollback — is in
+[`docs/deployment.md`](docs/deployment.md).
+
+> The stack runs **one backend replica by design**: game sessions and the warm
+> quantum worker live in process memory.
 
 ---
 
