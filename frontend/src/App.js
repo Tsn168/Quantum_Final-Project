@@ -1,19 +1,21 @@
 // App.js
 // Root component — manages which screen is shown and game session state.
-// Flow: LevelSelect → (loading puzzle) → RaceView (three boards) → Results
+// Flow: LevelSelect → (loading puzzle) → Instructions → RaceView (three boards) → Results
 // All backend calls go through src/api/client.js (see docs/api-contract.md).
 
 import React, { useState } from 'react';
 import LevelSelect from './pages/LevelSelect';
+import Instructions from './pages/Instructions';
 import RaceView    from './pages/RaceView';
 import Results     from './pages/Results';
 import { createGame, submitHuman, getResults } from './api/client';
 import './App.css';
 
 const SCREENS = {
-  SELECT:  'select',
-  LOADING: 'loading',
-  RACE:    'race',
+  SELECT:       'select',
+  LOADING:      'loading',
+  INSTRUCTIONS: 'instructions',
+  RACE:         'race',
   RESULTS: 'results',
 };
 
@@ -37,7 +39,7 @@ function App() {
     setScreen(SCREENS.LOADING);
     try {
       setGame(await createGame(level));
-      setScreen(SCREENS.RACE);
+      setScreen(SCREENS.INSTRUCTIONS);
     } catch (err) {
       console.error('Failed to load puzzle:', err);
       setError('The game server did not respond. Start the backend, then choose a level again.');
@@ -45,15 +47,16 @@ function App() {
     }
   }
 
-  async function handleHumanComplete(board, timeMs, raceTimes) {
+  // Called when two of the three players have finished. `board` is null if you have not finished.
+  async function handleRaceEnd(board, raceTimes) {
     setRace(raceTimes);
     try {
-      await submitHuman(game.game_id, board, timeMs);
+      if (board) await submitHuman(game.game_id, board, raceTimes.you);
       setResults(await getResults(game.game_id));
       setScreen(SCREENS.RESULTS);
     } catch (err) {
-      console.error('Failed to submit board:', err);
-      setError('The finished board was not sent. Check the backend is running, then choose Change level.');
+      console.error('Failed to load results:', err);
+      setError('The results could not be loaded. Check the backend is running, then choose Change level.');
     }
   }
 
@@ -84,8 +87,12 @@ function App() {
         <p className="loading" role="status">Generating a new puzzle…</p>
       )}
 
+      {screen === SCREENS.INSTRUCTIONS && (
+        <Instructions level={game.level} onStart={() => setScreen(SCREENS.RACE)} />
+      )}
+
       {screen === SCREENS.RACE && (
-        <RaceView game={game} onHumanComplete={handleHumanComplete} />
+        <RaceView game={game} onRaceEnd={handleRaceEnd} />
       )}
 
       {screen === SCREENS.RESULTS && (

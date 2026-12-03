@@ -75,6 +75,7 @@ afterEach(() => jest.useRealTimers());
 test('each player gets their own board with the same puzzle', async () => {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /Easy/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Start race/ }));
 
   const yours     = await screen.findByRole('grid', { name: 'Your Sudoku board' });
   const classical = screen.getByRole('grid', { name: "Classical computer's board" });
@@ -90,41 +91,44 @@ test('each player gets their own board with the same puzzle', async () => {
   expect(readBoard(yours)).not.toEqual(readBoard(classical));
 });
 
-test('you win when you finish your board before the computers', async () => {
-  render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: /Easy/ }));
-  fillYourBoard(await screen.findByRole('grid', { name: 'Your Sudoku board' }));
-
-  expect(await screen.findByText(/^You finished first, in/, {}, { timeout: 4000 })).toBeInTheDocument();
-  expect(screen.getByText('Searches needed to solve this puzzle')).toBeInTheDocument();
-  expect(screen.getAllByText('Still solving')).toHaveLength(2);
-});
-
-test('the computers fill their own boards with live cursors and can beat you', async () => {
+test('results open once two players finish, and you win if you finish first', async () => {
   jest.useFakeTimers();
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /Easy/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Start race/ }));
+
+  fillYourBoard(screen.getByRole('grid', { name: 'Your Sudoku board' }));
+
+  // Only you have finished, so the results screen stays closed.
+  expect(screen.queryByText(/finished first, in/)).not.toBeInTheDocument();
+
+  for (let i = 0; i < 120 && !screen.queryByText(/finished first, in/); i++) {
+    await act(async () => { jest.advanceTimersByTime(1000); });
+  }
+
+  expect(screen.getByText(/^You finished first, in/)).toBeInTheDocument();
+  expect(screen.getByText('Searches needed to solve this puzzle')).toBeInTheDocument();
+  // The second computer had not finished when results opened.
+  expect(screen.getAllByText('Still solving')).toHaveLength(1);
+});
+
+test('the computers fill their own boards with live cursors and can finish before you', async () => {
+  jest.useFakeTimers();
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /Easy/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Start race/ }));
   await act(async () => { jest.advanceTimersByTime(500); });
 
   // Both cursors wait above their boards while the solvers work.
   expect(document.querySelectorAll('.cursor--wait')).toHaveLength(2);
 
-  const classical = screen.getByRole('grid', { name: "Classical computer's board" });
-  const quantum   = screen.getByRole('grid', { name: "Quantum computer's board" });
   let sawMovingCursors = false;
-  for (let i = 0; i < 120 && screen.queryAllByText('Finished').length < 2; i++) {
+  for (let i = 0; i < 120 && !screen.queryByText(/finished first, in/); i++) {
     await act(async () => { jest.advanceTimersByTime(1000); });
     if (document.querySelectorAll('.cursor--move, .cursor--aim').length === 2) sawMovingCursors = true;
   }
 
   expect(sawMovingCursors).toBe(true);
-  expect(readBoard(classical).flat()).not.toContain(0);
-  expect(readBoard(quantum).flat()).not.toContain(0);
-  expect(document.querySelectorAll('.cursor')).toHaveLength(0);
-
-  // You finish last; a computer wins.
-  fillYourBoard(screen.getByRole('grid', { name: 'Your Sudoku board' }));
-  // Submitting and loading results are two chained requests, so advance time twice.
-  for (let i = 0; i < 3; i++) await act(async () => { jest.advanceTimersByTime(500); });
+  // Both computers finished before you, so results open and a computer wins.
   expect(screen.getByText(/^The (classical computer|quantum algorithm) finished first, in/)).toBeInTheDocument();
 });
