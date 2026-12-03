@@ -10,8 +10,9 @@ import GroverChart from '../components/GroverChart';
 import QAOAChart from '../components/QAOAChart';
 import { formatMs, algorithmName } from '../format';
 
-function AnswerBadge({ player }) {
+function AnswerBadge({ player, resigned = false }) {
   if (!player) return <span className="badge badge-outline">No answer</span>;
+  if (resigned) return <span className="badge badge-destructive">Resigned</span>;
   return player.correct
     ? <span className="badge badge-primary">Correct</span>
     : <span className="badge badge-destructive">Wrong</span>;
@@ -72,7 +73,7 @@ function Results({ results, race, onPlayAgain }) {
             <td>You</td>
             <td className="method">By hand</td>
             <td className="num">{raceTime('you')}</td>
-            <td><AnswerBadge player={human} /></td>
+            <td><AnswerBadge player={human} resigned={race?.resigned} /></td>
             <td className="num">—</td>
           </tr>
           <tr>
