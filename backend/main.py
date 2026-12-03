@@ -21,6 +21,10 @@ from benchmarks.cost import results_screen_payload
 
 logger = logging.getLogger(__name__)
 
+# "warming" -> "ready" or "failed"; reported by /health so a deploy can be
+# diagnosed without reading container logs.
+_WARMUP: dict[str, str] = {"state": "warming"}
+
 
 # In production the browser is served from a different origin (the frontend
 # container), so the allowlist has to come from the environment.
@@ -40,12 +44,19 @@ class SubmitRequest(BaseModel):
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Warm the quantum worker once so the first race is not slowed by Qiskit's
-    # import cost. A startup failure is non-fatal: per-solve errors are reported.
-    try:
-        await asyncio.to_thread(warm_quantum_worker)
-    except Exception as error:  # noqa: BLE001 - startup must not abort
-        logger.warning("quantum worker did not warm up: %s", error)
+    # Warm the quantum worker in the background so the app answers /health
+    # immediately. Warming imports Qiskit + Aer; doing it inline meant no
+    # connection was accepted until it finished, so a platform health probe
+    # could time out and report the container as unreachable.
+    def _warm() -> None:
+        try:
+            warm_quantum_worker()
+            _WARMUP["state"] = "ready"
+        except Exception as error:  # noqa: BLE001 - per-solve errors are reported
+            _WARMUP.update(state="failed", error=f"{type(error).__name__}: {error}")
+            logger.warning("quantum worker did not warm up: %s", error)
+
+    asyncio.create_task(asyncio.to_thread(_warm))
     yield
     shutdown_quantum_worker()
 
@@ -67,8 +78,13 @@ STATIC_DIR = Path(os.getenv("QUSUD_STATIC_DIR", Path(__file__).resolve().parent.
 
 @app.get("/health")
 def health() -> dict:
-    """Liveness probe for the container platform's health check."""
-    return {"status": "ok"}
+    """Liveness probe, plus whether the quantum worker is usable yet.
+
+    Stays 200 as long as the API answers: a failed warm-up is reported per
+    solve, and a container platform should not restart a server that can
+    serve pages just because the simulator is unavailable.
+    """
+    return {"status": "ok", "warmup": dict(_WARMUP)}
 
 
 def _session_or_404(game_id: str) -> None:
