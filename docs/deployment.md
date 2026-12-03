@@ -123,7 +123,7 @@ failed first probe is normal.
 curl -I https://qusud.example.com/
 
 # 2. Backend reachable through the proxy
-curl -s https://qusud.example.com/health          # {"status":"ok"}
+curl -s https://qusud.example.com/health          # {"status":"ok","warmup":{"state":"ready"}}
 curl -s https://qusud.example.com/levels
 
 # 3. A real Easy race end to end
