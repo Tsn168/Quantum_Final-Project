@@ -11,8 +11,8 @@ import QAOAChart from '../components/QAOAChart';
 import { formatMs, algorithmName } from '../format';
 
 function AnswerBadge({ player, resigned = false }) {
-  if (!player) return <span className="badge badge-outline">No answer</span>;
   if (resigned) return <span className="badge badge-destructive">Resigned</span>;
+  if (!player) return <span className="badge badge-outline">No answer</span>;
   return player.correct
     ? <span className="badge badge-primary">Correct</span>
     : <span className="badge badge-destructive">Wrong</span>;
