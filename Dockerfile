@@ -7,7 +7,7 @@
 # two-container option (nginx + backend) for local development.
 #
 # Build from the repository root:  docker build -f Dockerfile .
-# Run:                            docker run -p 8000:8000 qusud-race
+# Run:                            docker run -p 9333:9333 qusud-race
 
 # ── Stage 1: build the React app ─────────────────────────────────────────────
 FROM node:22-alpine AS frontend
@@ -55,15 +55,15 @@ RUN useradd --create-home --uid 10001 qusud \
     && chown -R qusud:qusud /app
 USER qusud
 
-EXPOSE 8000
+# Uncommon on purpose: this VPS already has services on the usual ports.
+# Nothing is published to the host, so this only has to avoid nothing — but
+# Coolify's "Exposed ports" must match whatever ends up here.
+EXPOSE 9333
 
-# Container port only — nothing is published to the host, so this never
-# collides with another site on the VPS. Override it with PORT if a host really
-# does need a different mapping; Coolify's "Ports Exposes" must match.
-ENV PORT=8000
+ENV PORT=9333
 
 # One worker: sessions and the warm quantum worker live in process memory.
 CMD ["sh", "-c", "exec uvicorn backend.main:app --host 0.0.0.0 --port ${PORT} --workers 1 --proxy-headers --forwarded-allow-ips '*'"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
-    CMD python -c "import os,urllib.request,sys; p=os.environ.get('PORT','8000'); sys.exit(0 if urllib.request.urlopen(f'http://127.0.0.1:{p}/health', timeout=4).status == 200 else 1)"
+    CMD python -c "import os,urllib.request,sys; p=os.environ.get('PORT','9333'); sys.exit(0 if urllib.request.urlopen(f'http://127.0.0.1:{p}/health', timeout=4).status == 200 else 1)"
