@@ -34,14 +34,14 @@ get wrong.
 ### Option A — single container (recommended for Coolify)
 
 `Dockerfile` (repository root) builds the React app and copies it into the
-FastAPI image, so one process serves both the page and the API on port 8000.
+FastAPI image, so one process serves both the page and the API on port 9333.
 
 1. **+ New** → **Resource** → **Private Repository (with GitHub App)** (or
    Public Repository) → pick `Tsn168/Quantum_Final-Project`.
 2. **Build Pack**: `Dockerfile`.
 3. **Branch**: `main`.
 4. **Dockerfile Location**: `/Dockerfile` (repository root).
-5. **Ports Exposes**: `8000`.
+5. **Ports Exposes**: `9333`.
 6. Save.
 
 The API paths (`/levels`, `/game/...`, `/ws/...`) are registered before the
@@ -63,7 +63,7 @@ backend has no domain and no published port.
 ## 3. Set the domain
 
 **Option A (single container):** put the domain on the one application and let
-Coolify derive the port from the Dockerfile's `EXPOSE 8000`:
+Coolify derive the port from the Dockerfile's `EXPOSE 9333`:
 
 ```
 https://quantum.rayucode.com

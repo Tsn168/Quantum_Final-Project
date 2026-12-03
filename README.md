@@ -133,11 +133,11 @@ Two shapes are supported; pick one.
 
 **Single container (simplest for Coolify).** The root `Dockerfile` builds the
 React app into the FastAPI image, so one process serves the page and the API on
-port 8000. One app, one domain, nothing to proxy.
+port 9333. One app, one domain, nothing to proxy.
 
 ```bash
 docker build -t qusud-race .
-docker run -p 8000:8000 qusud-race     # http://localhost:8000
+docker run -p 9333:9333 qusud-race     # http://localhost:9333
 ```
 
 **Two containers (nginx + backend).** Same origin, nginx in front with long
