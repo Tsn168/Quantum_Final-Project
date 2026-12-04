@@ -3,11 +3,11 @@
 #
 # Randomized verification for the Easy-level Grover solver.
 #
-# Builds fresh valid 4×4 grids, blanks 6–9 cells (the same range Nike's
-# puzzle generator uses for Easy), and runs the full `grover.run()` path.
-# That path caps the quantum search at `max_cells` empty cells and
-# completes the rest classically, so this checks the code the game
-# actually calls — not just the bare circuit.
+# Builds fresh valid 4×4 grids, blanks 3–4 cells (the range Nike's puzzle
+# generator uses for Easy, capped by EASY_MAX_BLANKS) and runs the full
+# `grover.run()` path the game calls. Grover searches every blank; nothing
+# is filled in classically. A random blanking may allow several solutions;
+# any valid one counts.
 #
 # Usage:  python verify_random.py [trials] [blanks]
 
@@ -62,7 +62,7 @@ def make_puzzle(solution, n_blank):
 
 
 def main(n_trials=5, n_blank=None, shots=2048):
-    label = f"{n_blank} blanks" if n_blank else "6–9 blanks"
+    label = f"{n_blank} blanks" if n_blank else "3–4 blanks"
     print("=" * 64)
     print(f"Randomized Grover verification — {n_trials} games, {label}")
     print("=" * 64)
@@ -70,7 +70,7 @@ def main(n_trials=5, n_blank=None, shots=2048):
     passed = 0
     for trial in range(1, n_trials + 1):
         solution = random_solution()
-        blanks   = n_blank if n_blank is not None else random.randint(6, 9)
+        blanks   = n_blank if n_blank is not None else random.randint(3, 4)
         puzzle   = make_puzzle(solution, blanks)
 
         result = run(puzzle, shots=shots)
@@ -83,7 +83,7 @@ def main(n_trials=5, n_blank=None, shots=2048):
         top_pct = (max(result['measurement_counts'].values())
                    / sum(result['measurement_counts'].values()) * 100)
         print(f"\nTrial {trial}: blanked {blanks} cells  "
-              f"→ Grover solved {len(result['sub_cells'])}  |  "
+              f"→ Grover searched {len(result['searched_cells'])}  |  "
               f"qubits={result['qubits']}  depth={result['circuit_depth']}")
         for row in puzzle:
             print("  ", row)

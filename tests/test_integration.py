@@ -125,7 +125,9 @@ class FullRaceIntegrationTests(unittest.TestCase):
             history = q["cost_history"]
             self.assertTrue(history)
             self.assertTrue(all(isinstance(v, (int, float)) for v in history))
-            self.assertEqual(len(history), quantum["search_cost"]["value"])
+            # search_cost counts every evaluation of every step, COBYLA restart
+            # and board attempt; cost_history is the final attempt's steps.
+            self.assertLessEqual(len(history), quantum["search_cost"]["value"])
             self.assertTrue(0.0 <= q["approximation_ratio"] <= 1.0)
             for (r, c), value in zip(quantum["sub_cells"], quantum["sub_values"]):
                 self.assertEqual(givens[r][c], 0)
