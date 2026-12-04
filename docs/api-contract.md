@@ -122,7 +122,7 @@ every empty cell (`quantum.searched_cells`, all blanks), so N = 4^blanks:
 }
 ```
 
-Hard — QAOA's approximation ratio next to the classical solver's own cost:
+Hard — iterative QAOA's approximation ratio (mean over its steps) next to the classical solver's own cost:
 
 ```json
 {
@@ -181,6 +181,12 @@ message for every change. `elapsed_ms` is time on the shared race clock.
   ⌊π/4·√(4^blanks)⌋ iterations, so Easy puzzles keep at most `EASY_MAX_BLANKS` = 4 blanks
   (`backend/puzzle_generator/generator.py`, where the measured runtimes are listed).
   `quantum.searched_cells` lists every blank in reading order.
+- QAOA fills the whole Hard board iteratively, with no classical solving: each step runs
+  QAOA on at most 12 one-hot qubits and commits digits read from its measurements. A
+  dead end restarts from the givens; after the attempt/time cap the result is
+  `did_not_finish`, never a wrong board. `search_cost.value` counts circuit evaluations
+  across every step and attempt; `quantum.qubits`/`circuit_depth` are the largest step;
+  `quantum.cost_history` is the final attempt's steps joined together.
 - `grover.run()` returns `measurement_counts` keyed by full-board 32-bit bitstrings
   (encoder layout, qubit 0 rightmost; decode with `encoder.decode_bitstring`).
 - Grover `measurement_counts` are parsed by the backend: only the searched cells are kept,
@@ -231,10 +237,12 @@ Used for both the classical and the quantum player.
 | `quantum.measurement_counts` | `{bitstring: count}` \| null | Grover histogram (easy) |
 | `quantum.cost_history` | number[] \| null | QAOA cost per optimizer iteration (hard) |
 | `quantum.approximation_ratio` | number \| null | QAOA only |
-| `sub_cells` | `[[r, c], ...]` \| null | QAOA only: the sub-problem it optimized |
-| `sub_values` | number[] \| null | QAOA only: the digits it committed |
+| `sub_cells` | `[[r, c], ...]` \| null | QAOA only: every cell QAOA committed, in commit order (all blanks on success) |
+| `sub_values` | number[] \| null | QAOA only: the digits it committed, same order |
+| `steps` | int \| null | QAOA only: QAOA sub-problems run in the final attempt |
+| `attempts` | int \| null | QAOA only: whole-board attempts (restarts from the givens after a dead end) |
 | `optimal_cost` | number \| null | QAOA only: the cost Hamiltonian's minimum (0) |
-| `feasible_probability` | number \| null | QAOA only: share of shots on valid sub-assignments |
+| `feasible_probability` | number \| null | QAOA only: share of shots on valid sub-assignments (mean over steps) |
 
 **Why `search_cost` is the headline:** the game compares how many searches each player
 needs (classical brute force ~N vs Grover ~√N). Real time is also shown, but a simulated

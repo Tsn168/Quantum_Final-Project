@@ -303,6 +303,8 @@ def qaoa_result(raw: dict, givens, answer, time_ms: float) -> dict:
         # good the distribution was, the sub-problem says what it optimized.
         "sub_cells": raw.get("sub_cells"),
         "sub_values": raw.get("sub_values"),
+        "steps": raw.get("steps"),
+        "attempts": raw.get("attempts"),
         "optimal_cost": raw.get("optimal_cost"),
         "feasible_probability": raw.get("feasible_probability"),
         "quantum": {

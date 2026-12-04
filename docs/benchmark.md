@@ -99,8 +99,11 @@ Both payloads are exposed at `GET /game/{id}/comparison` (see
 
 Grover found the answer on every Easy puzzle at 10.7× fewer searches than
 brute force. QAOA found the full board on 2 of 3 Hard puzzles with a mean
-approximation ratio of 0.85; when it missed, the committed sub-problem values
-admitted no completion and it honestly reported `did_not_finish`. The numbers
+approximation ratio of 0.85. Those numbers were recorded with the old hybrid
+QAOA (QAOA solved one sub-problem and a classical solver completed the rest).
+Hard QAOA is now iterative and fills every cell itself, with no classical
+solver (6/8 boards on a later 8-puzzle check). Re-run the harness for current
+figures. The numbers
 move run to run because the puzzles are freshly generated every session —
 re-run the harness to get the current figures, and quote the JSON, not this
 table, in the report.

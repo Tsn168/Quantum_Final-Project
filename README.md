@@ -45,15 +45,16 @@ Grover's algorithm is a **quantum search** technique. It finds the correct answe
 
 QAOA is a **quantum optimization** technique. It encodes the puzzle as a combinatorial optimization problem, builds a cost Hamiltonian that penalizes constraint violations, and uses a parameterized quantum circuit to find the minimum-cost solution.
 
-- The classical ML solver fills most of the board first
-- QAOA takes the remaining **8–12 empty cells** as its sub-problem
-- A COBYLA variational optimizer tunes the circuit angles to minimize violations
-- **Qubit count:** ~20–30 qubits for the sub-problem — feasible on Qiskit Aer
+- **Iterative QAOA fills the whole board** — no classical solver fills any cell. Each step takes a small group of empty cells (at most 12 one-hot qubits), runs QAOA on it, and commits the digits that every valid measured sample agrees on. Then it moves to the next group until the board is full.
+- A COBYLA variational optimizer tunes the circuit angles to minimize violations at each step
+- If a committed digit turns out wrong (some empty cell has no digit left), the board restarts from the givens. After the attempt or time cap, the player honestly reports `did_not_finish`, never a wrong board.
+- **Qubit count:** ≤ 12 qubits per step (one-hot over each cell's candidates), about 27 steps per board — simulated on a NumPy statevector
+- **Measured (8 generated puzzles, race settings):** 6/8 boards solved, mean 23.6 s, max 100 s. The transverse-field (Rx) mixer leaks amplitude out of valid one-hot states, which limits QAOA at p = 1. The XY mixer is the planned fix.
 - **Claim:** ⚠️ Genuine quantum optimization, but no classical speedup claim at this circuit depth
 
 > **Why two algorithms?** Grover (search) and QAOA (optimization) are fundamentally different quantum strategies. Showing both makes the project stronger academically and demonstrates two real quantum paradigms.
 
-> **Why not full-board Grover for 9 × 9?** Full 9 × 9 Grover needs ~290 qubits and √(9⁸¹) iterations — far beyond any simulator or current hardware. QAOA on the reduced sub-problem is the honest, runnable alternative.
+> **Why not full-board Grover for 9 × 9?** Full 9 × 9 Grover needs ~290 qubits and √(9⁸¹) iterations — far beyond any simulator or current hardware. Iterative QAOA, one small sub-problem at a time, is the honest, runnable alternative.
 
 ---
 
@@ -62,7 +63,7 @@ QAOA is a **quantum optimization** technique. It encodes the puzzle as a combina
 | Level          | Grid   | Quantum Algorithm   | Paradigm             | Claim                                                   |
 | -------------- | ------ | ------------------- | -------------------- | ------------------------------------------------------- |
 | **Easy** | 4 × 4 | Grover's Search     | Quantum Search       | ✅ Quadratic speedup in oracle calls                    |
-| **Hard** | 9 × 9 | QAOA on sub-problem | Quantum Optimization | ⚠️ Genuine quantum optimization, no classical speedup |
+| **Hard** | 9 × 9 | Iterative QAOA (whole board) | Quantum Optimization | ⚠️ Genuine quantum optimization, no classical speedup |
 
 ---
 
@@ -250,7 +251,7 @@ The backend modules use `easy` for 4×4 and `hard` for 9×9. Call `generate_puzz
 - [x] Build the results screen: timer bars, correctness badges, search/optimization cost chart
 - [x] Show the correct quantum label per level:
   - Easy → *"Grover's Search — quadratic speedup in oracle calls (√N vs N)"*
-  - Hard → *"QAOA — quantum optimization on the sub-problem"*
+  - Hard → *"QAOA — quantum optimization, one group of cells at a time"*
 - [x] Integrate with the backend over REST + WebSocket (coordinate with Taingchay) — `frontend/src/api/client.js` `watchRace()` consumes `WS /ws/{id}`
 - [x] Run final integration testing across all five modules (`tests/test_integration.py` — real Grover/QAOA, no mocks; run `python -m pytest tests -q` from the repo root)
 - [x] Manage the GitHub repo: branch strategy, pull requests, merge conflicts
@@ -330,7 +331,7 @@ QuSud/
 │   └── game_engine.py          # session state, race timer, Qiskit wiring, orchestration
 ├── quantum/                    # Quantum algorithms (Somnang + Rayu + Nike)
 │   ├── grover.py               # Grover solver — Easy 4×4           (Somnang)
-│   ├── qaoa.py                 # QAOA solver — Hard 9×9 sub-problem  (Somnang + Rayu)
+│   ├── qaoa.py                 # QAOA solver — Hard 9×9, iterative (Somnang + Rayu)
 │   ├── qaoa_hamiltonian.py     # cost Hamiltonian, scoring + Pauli form (Rayu)
 │   ├── encoder.py              # board → qubit / Hamiltonian encoding (Nike)
 │   ├── verify_hamiltonian.py   # exhaustive proof the Hamiltonian is exact (Rayu)
@@ -360,7 +361,7 @@ QuSud/
 ## Deliverables
 
 1. **Playable Web Game** — two levels, three racing players, complete results screen, fresh puzzle every session
-2. **Quantum Solver** — Grover's Search for 4×4, QAOA for 9×9 sub-problem
+2. **Quantum Solver** — Grover's Search for the whole 4×4, iterative QAOA for the whole 9×9
 3. **Classical ML Player** — trained solver with constraint checking
 4. **On-Demand Puzzle Generator** — unique valid puzzle produced per session
 5. **Source Code** — full codebase on GitHub
