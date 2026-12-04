@@ -187,8 +187,8 @@ function RaceView({ game, onRaceEnd }) {
     if (finished) return;
     setFinished(true);
     setCursors({});
-    onRaceEnd(board, { you: timeMs, ...botDone, resigned: true });
-  }, [board, botDone, finished, onRaceEnd]);
+    onRaceEnd(null, { you: Date.now() - startedAt.current, ...botDone, resigned: true });
+  }, [botDone, finished, onRaceEnd]);
 
   const title = game.level === 'easy' ? 'Easy 4×4' : 'Hard 9×9';
   const yourFilled = total - emptyCells(board).length;
