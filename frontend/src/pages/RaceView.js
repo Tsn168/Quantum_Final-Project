@@ -159,14 +159,20 @@ function RaceView({ game, onRaceEnd }) {
     if (yourTime == null && emptyCells(board).length === 0) setYourTime(Date.now() - startedAt.current);
   }, [board, yourTime]);
 
-  // The race ends as soon as two of the three players have finished.
+  const botsBothDone = botDone.classical != null && botDone.quantum != null;
   const finishedCount = [yourTime, botDone.classical, botDone.quantum].filter(t => t != null).length;
+  // Two of the three finish the race. The one exception is Hard, where both
+  // computers are done and you are still on your board: ending immediately
+  // would navigate away in the same tick the surrender button appeared, so the
+  // race stays open until you solve it or surrender.
+  const raceOver = finishedCount >= 2
+    && !(game.level === 'hard' && yourTime == null && botsBothDone);
   useEffect(() => {
-    if (finished || finishedCount < 2) return;
+    if (finished || !raceOver) return;
     setFinished(true);
     setCursors({});
     onRaceEnd(yourTime != null ? board : null, { you: yourTime, ...botDone });
-  }, [finished, finishedCount, yourTime, board, botDone, onRaceEnd]);
+  }, [finished, raceOver, yourTime, board, botDone, onRaceEnd]);
 
   const handleInput = useCallback((r, c, digit) => {
     if (finished || game.board[r][c] !== 0) return;
@@ -179,7 +185,6 @@ function RaceView({ game, onRaceEnd }) {
 
   const handleResign = useCallback(() => {
     if (finished) return;
-    const timeMs = Date.now() - startedAt.current;
     setFinished(true);
     setCursors({});
     onRaceEnd(board, { you: timeMs, ...botDone, resigned: true });
@@ -188,10 +193,12 @@ function RaceView({ game, onRaceEnd }) {
   const title = game.level === 'easy' ? 'Easy 4×4' : 'Hard 9×9';
   const yourFilled = total - emptyCells(board).length;
   const selectedIsGiven = selected && game.board[selected[0]][selected[1]] !== 0;
+  // Offered once both computers are done and you are still on your own board,
+  // so the race can end with a result you actually see.
   const canResign = game.level === 'hard'
     && botDone.classical != null
     && botDone.quantum != null
-    && !finished;
+    && yourTime == null;
 
   return (
     <section>

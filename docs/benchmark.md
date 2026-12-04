@@ -49,11 +49,11 @@ the classical constraint solver. That is why `search_cost` — how many searches
 each solver needed — is the metric the game compares, with real time shown
 beside it as an honest note.
 
-**Grover/QAOA run under the game's own caps.** Grover searches at most
-`QUSUD_GROVER_MAX_BLANKS` (default 3) empty cells and its cost counts only
-those; the rest of the board is completed classically. The harness reports the
-cost for the search space Grover actually searched, not the whole board, so
-the √N claim is applied to the problem Grover was given.
+**Grover/QAOA run under the game's own caps.** Grover searches every empty
+cell of the Easy board (no classical completion); the generator keeps Easy
+puzzles to at most `EASY_MAX_BLANKS` (4) blanks so the gate-level simulation
+fits a live race. The harness reports the cost for that whole search space,
+N = 4^blanks.
 
 ---
 
@@ -99,8 +99,11 @@ Both payloads are exposed at `GET /game/{id}/comparison` (see
 
 Grover found the answer on every Easy puzzle at 10.7× fewer searches than
 brute force. QAOA found the full board on 2 of 3 Hard puzzles with a mean
-approximation ratio of 0.85; when it missed, the committed sub-problem values
-admitted no completion and it honestly reported `did_not_finish`. The numbers
+approximation ratio of 0.85. Those numbers were recorded with the old hybrid
+QAOA (QAOA solved one sub-problem and a classical solver completed the rest).
+Hard QAOA is now iterative and fills every cell itself, with no classical
+solver (6/8 boards on a later 8-puzzle check). Re-run the harness for current
+figures. The numbers
 move run to run because the puzzles are freshly generated every session —
 re-run the harness to get the current figures, and quote the JSON, not this
 table, in the report.

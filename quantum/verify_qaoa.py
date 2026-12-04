@@ -4,8 +4,8 @@
 # Randomized verification for the Hard-level QAOA solver.
 #
 # Generates fresh 9×9 puzzles with Nike's generator and runs the full
-# `qaoa.run()` path: QAOA commits a small constrained sub-problem, the
-# classical solver completes the rest, and the completed board is checked
+# `qaoa.run()` path: iterative QAOA fills every empty cell from its own
+# measurements (no classical solver), and the finished board is checked
 # for validity and against the generator's unique solution.
 #
 # Usage:  python verify_qaoa.py [trials]

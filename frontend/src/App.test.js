@@ -176,14 +176,19 @@ test('hard-mode player can resign after both computers finish and see normal res
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /Hard/ }));
 
+  // Picking a level opens the instructions screen first.
+  fireEvent.click(await screen.findByRole('button', { name: /Start race/ }));
+
   await act(async () => { jest.advanceTimersByTime(50); });
   expect(screen.getByRole('grid', { name: 'Your Sudoku board' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'nh som janh hz may' })).not.toBeInTheDocument();
+  const RESIGN = 'Surrender and finish the race';
+
+  expect(screen.queryByRole('button', { name: RESIGN })).not.toBeInTheDocument();
 
   await act(async () => { jest.advanceTimersByTime(1500); });
   await act(async () => { jest.advanceTimersByTime(12000); });
 
-  const resignButton = screen.getByRole('button', { name: 'nh som janh hz may' });
+  const resignButton = screen.getByRole('button', { name: RESIGN });
   fireEvent.click(resignButton);
   for (let i = 0; i < 3; i++) await act(async () => { jest.advanceTimersByTime(500); });
 
