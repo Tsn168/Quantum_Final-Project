@@ -37,7 +37,8 @@ Grover's algorithm is a **quantum search** technique. It finds the correct answe
 - Each cell is encoded as **2 qubits** (values 1–4 → 2-bit binary)
 - The oracle checks all row, column, and box constraints simultaneously in superposition
 - After ~√N Grover iterations, the correct board is amplified to a high measurement probability
-- **Qubit count:** ~32 qubits (16 cells × 2) — feasible on Qiskit Aer
+- Grover searches **every empty cell** of the board; givens are fixed constants inside the oracle, and nothing is solved classically
+- **Qubit count:** 2 per empty cell + one flag per blank and per pair of blanks that share a group, + 1 phase qubit (≈15–16 qubits for the 3–4 blanks an Easy puzzle leaves) — simulated gate by gate on Qiskit Aer
 - **Claim:** ✅ Real quadratic advantage in oracle calls (√N vs N)
 
 ### 🔴 Hard (9 × 9) — QAOA (Quantum Approximate Optimization Algorithm)

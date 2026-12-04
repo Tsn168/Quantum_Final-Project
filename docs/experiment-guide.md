@@ -62,12 +62,13 @@ Individual experiments:
 
 ### Grover circuit choice
 
-One empty cell, so N = 4 and the circuit is 44 qubits deep 202. That is
-shallow enough that noise *degrades* the answer measurably. The 2-blank
-circuit is depth ~1100; noise flattens it to a uniform distribution, where
-"degradation" and "recovery" are both meaningless to report. The game itself
-caps Grover's search at `QUSUD_GROVER_MAX_BLANKS` (3) for the live race; the
-experiment uses a smaller circuit for the same statistical reason.
+One empty cell, so N = 4 and the circuit is small: Grover allocates qubits
+only for empty cells (2 each, plus oracle flags and a phase qubit). That is
+shallow enough that noise *degrades* the answer measurably; deeper circuits
+flatten to a uniform distribution, where "degradation" and "recovery" are
+both meaningless to report. The game itself runs full-board Grover on Easy
+puzzles with 3–4 blanks (`EASY_MAX_BLANKS`); the experiment uses a smaller
+circuit for the same statistical reason.
 
 ### QAOA circuit and the one-hot encoding
 

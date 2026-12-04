@@ -49,11 +49,11 @@ the classical constraint solver. That is why `search_cost` — how many searches
 each solver needed — is the metric the game compares, with real time shown
 beside it as an honest note.
 
-**Grover/QAOA run under the game's own caps.** Grover searches at most
-`QUSUD_GROVER_MAX_BLANKS` (default 3) empty cells and its cost counts only
-those; the rest of the board is completed classically. The harness reports the
-cost for the search space Grover actually searched, not the whole board, so
-the √N claim is applied to the problem Grover was given.
+**Grover/QAOA run under the game's own caps.** Grover searches every empty
+cell of the Easy board (no classical completion); the generator keeps Easy
+puzzles to at most `EASY_MAX_BLANKS` (4) blanks so the gate-level simulation
+fits a live race. The harness reports the cost for that whole search space,
+N = 4^blanks.
 
 ---
 
