@@ -126,6 +126,43 @@ every sub-problem it builds:
 
 ---
 
+## The size sweep — where the qubit wall is
+
+`experiments/grover_sweep.py` builds one Grover circuit per number of searched
+empty cells, k = 1..4, at the same blank positions as the report's qubit table
+so the two cannot drift apart. It is separate from `run_all.py`; run it alone
+from the `quantum/` directory:
+
+```bash
+../.venv/bin/python -m experiments.grover_sweep   # writes docs/figures/grover-sweep.json
+```
+
+Building every circuit is cheap and gives the qubit count and depth, which is
+the point: the wall is a qubit count, not a runtime. Simulation is limited to
+what finishes — ideal sampling for k = 1..3, and a noisy FakeKolkata run with
+Mitiq ZNE for k = 1 only.
+
+| k | qubits | depth | oracle calls | ideal P(correct) | noisy | ZNE |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 44 | 201 | 1 | 1.000 | 0.157 | 0.189 (4% of the gap) |
+| 2 | 51 | 1,188 | 3 | 0.964 | not run | not run |
+| 3 | 58 | 3,549 | 6 | 0.996 | not run | not run |
+| 4 | 65 | 9,447 | 12 | not simulated | not simulated | not simulated |
+
+The k = 2 and k = 3 noisy points were not run: noisy sampling of a 51-qubit,
+1,188-deep circuit does not finish on a laptop in useful time, and that absence
+is itself part of the result. The figure leaves those points out rather than
+interpolating them. k = 4 is above Aer's 63-qubit cap — the circuit is built,
+which is what proves the cap is crossed, but it is not simulated.
+
+`benchmarks/figures.py` draws `docs/figures/qubit-wall.png` from this JSON.
+
+`experiments/scaling.py` is the separate 4×4 → 9×9 → 16×16 comparison; it
+writes `docs/figures/scaling.csv` and `scaling.svg`, and `figures.py` redraws
+the same numbers as `scaling.png` for the report.
+
+---
+
 ## The scaling figure
 
 `experiments/scaling.py` writes `docs/figures/scaling.svg` and
