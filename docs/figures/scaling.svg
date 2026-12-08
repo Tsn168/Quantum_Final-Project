@@ -41,12 +41,12 @@
 <circle cx="842.0" cy="78.0" r="3.4" fill="#a78bfa"/>
 <text x="842.0" y="68.0" fill="#a78bfa" text-anchor="middle" font-size="11">1024q</text>
 <circle cx="470.0" cy="343.6" r="3.4" fill="#4fd1c5"/>
-<circle cx="687.6" cy="343.8" r="3.4" fill="#4fd1c5"/>
+<circle cx="687.6" cy="343.5" r="3.4" fill="#4fd1c5"/>
 <circle cx="842.0" cy="341.8" r="3.4" fill="#4fd1c5"/>
 <text x="470.0" y="362" fill="#8fa6c8" text-anchor="middle">4×4</text>
 <text x="470.0" y="375" fill="#4fd1c5" text-anchor="middle" font-size="10">QAOA 9q</text>
 <text x="687.6" y="362" fill="#8fa6c8" text-anchor="middle">9×9</text>
-<text x="687.6" y="375" fill="#4fd1c5" text-anchor="middle" font-size="10">QAOA 8q</text>
+<text x="687.6" y="375" fill="#4fd1c5" text-anchor="middle" font-size="10">QAOA 10q</text>
 <text x="842.0" y="362" fill="#8fa6c8" text-anchor="middle">16×16</text>
 <text x="842.0" y="375" fill="#4fd1c5" text-anchor="middle" font-size="10">QAOA 16q</text>
 <text x="656" y="392" fill="#8fa6c8" text-anchor="middle">board size</text>

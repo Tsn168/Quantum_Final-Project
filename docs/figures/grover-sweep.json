@@ -1,0 +1,153 @@
+{
+  "device": "FakeKolkata (calibration snapshot) (27 qubits): 1q=3.22e-04  2q=0.0109  readout=0.0122  T1=121.0us  T2=29.2us",
+  "shots": 1024,
+  "aer_qubit_cap": 63,
+  "scale_factors": [
+    1.0,
+    3.0,
+    5.0
+  ],
+  "rows": [
+    {
+      "empty_cells": 1,
+      "qubits": 44,
+      "circuit_depth": 201,
+      "search_space": 4,
+      "oracle_calls": 1,
+      "shots": 1024,
+      "above_cap": false,
+      "blanks": [
+        [
+          0,
+          1
+        ]
+      ],
+      "ideal": {
+        "p_correct": 1.0,
+        "top_bitstring": "01100011001101101000110111011000",
+        "top_board_correct": true,
+        "top_share": 1.0,
+        "distinct_outcomes": 1
+      },
+      "noisy": {
+        "p_correct": 0.1572265625,
+        "top_bitstring": "01100011001101101000110111011000",
+        "top_board_correct": true,
+        "top_share": 0.1572265625,
+        "distinct_outcomes": 235
+      },
+      "mitigated": 0.18904275309600677,
+      "recovery": 0.03775177192388288,
+      "depth_by_scale": [
+        200,
+        600,
+        1000
+      ],
+      "ideal_seconds": 0.04,
+      "noisy_seconds": 8.18,
+      "zne_values": [
+        0.1396484375,
+        0.0908203125,
+        0.0478515625
+      ]
+    },
+    {
+      "empty_cells": 2,
+      "qubits": 51,
+      "circuit_depth": 1188,
+      "search_space": 16,
+      "oracle_calls": 3,
+      "shots": 1024,
+      "above_cap": false,
+      "blanks": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "ideal": {
+        "p_correct": 0.9638671875,
+        "top_bitstring": "01100011001101101000110111011000",
+        "top_board_correct": true,
+        "top_share": 0.9638671875,
+        "distinct_outcomes": 15
+      },
+      "noisy": null,
+      "mitigated": null,
+      "recovery": null,
+      "depth_by_scale": null,
+      "ideal_seconds": 0.23
+    },
+    {
+      "empty_cells": 3,
+      "qubits": 58,
+      "circuit_depth": 3549,
+      "search_space": 64,
+      "oracle_calls": 6,
+      "shots": 1024,
+      "above_cap": false,
+      "blanks": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "ideal": {
+        "p_correct": 0.99609375,
+        "top_bitstring": "01100011001101101000110111011000",
+        "top_board_correct": true,
+        "top_share": 0.99609375,
+        "distinct_outcomes": 4
+      },
+      "noisy": null,
+      "mitigated": null,
+      "recovery": null,
+      "depth_by_scale": null,
+      "ideal_seconds": 0.84
+    },
+    {
+      "empty_cells": 4,
+      "qubits": 65,
+      "circuit_depth": 9447,
+      "search_space": 256,
+      "oracle_calls": 12,
+      "shots": 1024,
+      "above_cap": true,
+      "blanks": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "ideal": null,
+      "noisy": null,
+      "mitigated": null,
+      "recovery": null,
+      "depth_by_scale": null
+    }
+  ]
+}
