@@ -43,9 +43,11 @@ from qiskit.circuit.library import DiagonalGate
 from scipy.optimize import minimize
 
 try:                                     # imported as a package (backend)
+    from .circuit_artifacts import save_circuit_png
     from . import sudoku_utils
     from .qaoa_hamiltonian import build_hamiltonian
 except ImportError:                      # run as a flat script (quantum/)
+    from circuit_artifacts import save_circuit_png
     import sudoku_utils
     from qaoa_hamiltonian import build_hamiltonian
 
@@ -446,7 +448,7 @@ def _qaoa_step(sub, size, p, maxiter, restarts, shots, rng):
     cost, offsets, n = build_cost(sub, size)
     initial = init_onehot(offsets, n)
     seed = int(rng.integers(2 ** 31))
-    prob, evaluations, history, _ = optimize(cost, n, initial, p, maxiter, restarts, seed)
+    prob, evaluations, history, params = optimize(cost, n, initial, p, maxiter, restarts, seed)
     samples = _sample(prob, shots, rng)
 
     c_opt, c_worst = float(cost.min()), float(cost.max())
@@ -466,6 +468,8 @@ def _qaoa_step(sub, size, p, maxiter, restarts, shots, rng):
         'optimal': c_opt,
         'feasible_prob': float(prob[cost <= c_opt + 1e-6].sum()),
         'counts': _top_counts(samples, n),
+        'sub': sub,
+        'params': params,
     }
 
 
@@ -563,7 +567,7 @@ def run(board, box=None, mode='ideal', p=DEFAULT_P, maxiter=DEFAULT_MAXITER,
     def mean(key):
         return float(np.mean([step[key] for step in steps])) if steps else None
 
-    return _result(
+    result = _result(
         solution, board, 'done' if solution is not None else 'did_not_finish', reason,
         total_evals, max_qubits, max_depth, steps[-1]['counts'] if steps else {},
         [value for step in steps for value in step['history']], mean('ratio'),
@@ -572,6 +576,14 @@ def run(board, box=None, mode='ideal', p=DEFAULT_P, maxiter=DEFAULT_MAXITER,
         feasible_prob=mean('feasible_prob'), shots=shots,
         steps=len(steps), attempts=attempts,
     )
+    if solution is not None:
+        for step_number, step in enumerate(steps, start=1):
+            params = step['params']
+            circuit = build_ansatz_decomposed(
+                step['sub'], size, params[:p], params[p:])
+            circuit.measure_all()
+            save_circuit_png(circuit, board, "qaoa", step=step_number)
+    return result
 
 
 def _result(solution, givens, status, reason, evaluations, qubits, depth,

@@ -48,12 +48,14 @@ class NoClassicalSolveTests(unittest.TestCase):
         with mock.patch.object(sudoku_utils, "solve",
                                side_effect=AssertionError("classical solve called")), \
              mock.patch.object(sudoku_utils, "propagate",
-                               side_effect=AssertionError("classical propagate called")):
+                               side_effect=AssertionError("classical propagate called")), \
+             mock.patch.object(grover, "save_circuit_png") as save_circuit:
             result = grover.run(board, seed=11)
         self.assertEqual(result["status"], "done")
         self.assertTrue(result["correct"])
         self.assertEqual(result["solution"], SOLUTION)
         self.assertEqual(result["searched_cells"], [list(cell) for cell in sorted(K_BLANKS)])
+        save_circuit.assert_called_once_with(mock.ANY, board, "grover")
         self.assertEqual(result["oracle_calls"], grover.grover_iterations(len(K_BLANKS)))
         # measurement_counts keys are full 32-bit boards that keep every given.
         for bits in result["measurement_counts"]:
@@ -63,10 +65,12 @@ class NoClassicalSolveTests(unittest.TestCase):
     def test_conflicting_givens_are_reported_not_solved(self):
         board = blank_out([(2, 3), (3, 2)])
         board[0][1] = 1                       # two 1s in row 0
-        result = grover.run(board, seed=3)
+        with mock.patch.object(grover, "save_circuit_png") as save_circuit:
+            result = grover.run(board, seed=3)
         self.assertEqual(result["status"], "did_not_finish")
         self.assertFalse(result["correct"])
         self.assertIsNone(result["solution"])
+        save_circuit.assert_not_called()
 
 
 class CircuitShapeTests(unittest.TestCase):

@@ -58,8 +58,10 @@ class IterativeQaoaSolvesWithoutClassicalHelp(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with mock.patch.object(qaoa.sudoku_utils, "solve", side_effect=forbidden), \
-                mock.patch.object(qaoa.sudoku_utils, "propagate", side_effect=forbidden):
+                mock.patch.object(qaoa.sudoku_utils, "propagate", side_effect=forbidden), \
+                mock.patch.object(qaoa, "save_circuit_png") as save_circuit:
             cls.result = qaoa.run(GIVENS, seed=3, **RACE)
+            cls.saved_circuits = save_circuit.call_args_list
 
     def test_fills_the_whole_board_correctly(self):
         self.assertEqual(self.result["status"], "done", self.result["reason"])
@@ -81,6 +83,11 @@ class IterativeQaoaSolvesWithoutClassicalHelp(unittest.TestCase):
         self.assertEqual(result["search_cost"]["value"], result["circuit_evaluations"])
         self.assertGreaterEqual(result["circuit_evaluations"], len(result["cost_history"]))
         self.assertTrue(0.0 <= result["approximation_ratio"] <= 1.0)
+        self.assertEqual(len(self.saved_circuits), result["steps"])
+        self.assertTrue(all(call.args[1:3] == (GIVENS, "qaoa")
+                            for call in self.saved_circuits))
+        self.assertEqual([call.kwargs["step"] for call in self.saved_circuits],
+                         list(range(1, result["steps"] + 1)))
 
 
 class DeadEndIsReportedNotFaked(unittest.TestCase):
@@ -91,12 +98,14 @@ class DeadEndIsReportedNotFaked(unittest.TestCase):
         board = [row[:] for row in GIVENS]
         self.assertIn(2, qaoa.sudoku_utils.candidates(board, 0, 1))
         board[0][1] = 2
-        result = qaoa.run(board, seed=0, max_attempts=2, **RACE)
+        with mock.patch.object(qaoa, "save_circuit_png") as save_circuit:
+            result = qaoa.run(board, seed=0, max_attempts=2, **RACE)
         self.assertEqual(result["status"], "did_not_finish")
         self.assertEqual(result["reason"], "dead end")
         self.assertEqual(result["attempts"], 2)
         self.assertIsNone(result["solution"])
         self.assertFalse(result["correct"])
+        save_circuit.assert_not_called()
 
     def test_wrong_commit_restarts_from_the_givens(self):
         # Sabotage the first commit of every attempt with a wrong digit: the
