@@ -15,3 +15,4 @@ qiskit-ibm-runtime>=0.30
 mitiq>=0.40
 numpy>=1.26
 scipy>=1.11
+matplotlib>=3.8

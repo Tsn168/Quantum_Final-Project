@@ -36,9 +36,11 @@ from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, transpile
 from qiskit_aer import AerSimulator
 
 try:                                     # imported as a package (backend)
+    from .circuit_artifacts import save_circuit_png
     from .encoder import VALUE_TO_BITS, BITS_TO_VALUE, cell_qubits, decode_bitstring
     from . import sudoku_utils
 except ImportError:                      # run as a flat script (quantum/)
+    from circuit_artifacts import save_circuit_png
     from encoder import VALUE_TO_BITS, BITS_TO_VALUE, cell_qubits, decode_bitstring
     import sudoku_utils
 
@@ -379,6 +381,7 @@ def run(board, box=None, mode='ideal', shots=2048, seed=None):
         return _result(None, board, iterations, checks, qc.num_qubits, counts,
                        shots, elapsed_ms, searched, qc.depth(),
                        status='did_not_finish', reason='no valid board measured')
+    save_circuit_png(qc, board, "grover")
     return _result(measured, board, iterations, checks, qc.num_qubits, counts,
                    shots, elapsed_ms, searched, qc.depth())
 

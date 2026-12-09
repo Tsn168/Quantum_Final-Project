@@ -10,3 +10,4 @@ mitiq==1.1.0
 ply==3.11            # needed by Mitiq's Qiskit <-> Cirq QASM bridge (not auto-pulled)
 numpy==2.2.6
 scipy>=1.14
+matplotlib>=3.8
