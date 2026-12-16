@@ -2,8 +2,9 @@
 # Owner: Somnang
 #
 # Shared Sudoku helpers used by both quantum solvers (grover.py, qaoa.py).
-# Kept separate so the two solvers agree on candidate logic, sub-problem
-# selection, and validity checks.
+# Kept separate so the two solvers agree on peer and validity checks.
+# grover.py only uses the validity checks on its measured board; it never
+# calls the classical solve()/propagate() below.
 
 from __future__ import annotations
 
@@ -130,45 +131,3 @@ def consistent_with_givens(board, givens) -> bool:
         for r in range(size)
         for c in range(size)
     )
-
-
-def select_sub_cells(board, k: int) -> list[tuple[int, int]]:
-    """
-    Choose up to k empty cells to hand to the quantum solver.
-
-    Preference: the most-constrained cell first, then cells that share a
-    row / column / box with an already-selected cell, so the quantum
-    sub-problem is genuinely interacting rather than trivially separable.
-    """
-    size = len(board)
-    blanks = [(r, c) for r in range(size) for c in range(size) if board[r][c] == 0]
-    if k <= 0 or not blanks:
-        return []
-
-    option_count = {cell: len(candidates(board, *cell)) for cell in blanks}
-    ordered = sorted(blanks, key=lambda cell: option_count[cell])
-
-    selected = [ordered[0]]
-    remaining = [cell for cell in ordered if cell != ordered[0]]
-    while len(selected) < k and remaining:
-        pick = next(
-            (cell for cell in remaining
-             if any(shares_group(size, cell, chosen) for chosen in selected)),
-            remaining[0],
-        )
-        selected.append(pick)
-        remaining.remove(pick)
-    return selected
-
-
-def merge_with_classical(givens, full_solution, keep_empty) -> list[list[int]]:
-    """
-    Build a board from the classical `full_solution`, but leave the
-    `keep_empty` cells at 0 so the quantum solver can fill them.
-    """
-    size = len(givens)
-    keep = set(keep_empty)
-    return [
-        [0 if (r, c) in keep else (givens[r][c] or full_solution[r][c]) for c in range(size)]
-        for r in range(size)
-    ]

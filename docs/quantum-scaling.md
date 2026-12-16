@@ -56,42 +56,47 @@ not "our laptop is slow"; it is a hard memory wall.
 Full search over the empty cells. The search space is `N = 4^k` for `k`
 empty cells, so `√N = 2^k` iterations — genuinely cheap.
 
-Measured runtimes on Aer (matrix-product-state method):
+Measured worst-case `grover.run()` time on Aer (statevector, data qubits for
+empty cells only, givens hardwired into the oracle), 6 boards per row:
 
-| Empty cells | Search space N | Data+ancilla qubits | Wall time | Success |
+| Empty cells k | Search space N = 4^k | Qubits | Iterations | Worst time |
 | --- | --- | --- | --- | --- |
-| 2 | 16 | 50 | ≈ 0.1 s | ≈ 96–100 % |
-| 4 | 256 | 63 | ≈ 3 s | ≈ 98 % |
-| 5 | 1024 | 68 | ≈ 17 s | ≈ 99.9 % |
+| 2 | 16 | 7–8 | 3 | ≈ 0.2 s |
+| 3 | 64 | 10–12 | 6 | ≈ 0.2 s |
+| 4 | 256 | 15–16 | 12 | ≈ 3.9 s |
+| 5 | 1024 | 19–23 | 25 | ≈ 57 s |
 
-Because a real Easy puzzle has 6–9 blanks, `grover.run()` caps the quantum
-search at `max_cells` (default 4) empty cells and completes the remaining
-cells classically. The Grover circuit still decides its sub-problem from
-the givens alone, so the result is an honest quantum sub-solve, not a
-disguised backtracker. Raise `max_cells` if you can afford the runtime.
+Grover searches **every** empty cell; nothing is solved classically. Five
+blanks already reach the 60 s race timeout, so the Easy generator leaves at
+most `EASY_MAX_BLANKS` = 4 blanks (12–13 clues). The cap exists only to keep
+the gate-level simulation fast, not because the circuit could not be built.
 
-### Hard — 9×9, QAOA on a sub-problem
+### Hard — 9×9, iterative QAOA over the whole board
 
-Instead of searching `9^81` states, the Hard level:
+Instead of searching `9^81` states in one circuit, the Hard level runs QAOA
+many times on small pieces, and **every empty cell gets its digit from a QAOA
+measurement**. No classical solver fills any cell.
 
-1. Picks a single row / column / box with 2–4 empty cells, choosing the
-   most constrained one so the sub-problem is genuinely ambiguous.
-2. Encodes each sub-cell **one-hot over its candidates** (m candidates →
-   m qubits), so a 3-cell sub-problem is typically only ~5–8 qubits —
-   comfortably simulable.
-3. Runs COBYLA over the QAOA angles; the lowest-cost feasible bitstring is
-   QAOA's committed value for those cells.
-4. A classical solver completes the remaining cells. If QAOA's chosen
-   values admit no completion, the player reports `did_not_finish` — the
-   quantum guess was simply wrong.
+1. Pick the next step's cells (`select_step_cells`): cells with one candidate
+   first; otherwise a whole row / column / box that fits the budget, plus the
+   most constrained cells coupled to it, up to 12 one-hot qubits.
+2. Encode each cell **one-hot over its candidates** (m candidates → m qubits)
+   and build the cost Hamiltonian (`qaoa_hamiltonian.py`).
+3. Run COBYLA over the QAOA angles, measure 1024 shots, and commit the cells
+   whose digit agrees across every feasible (zero-cost) measured sample.
+4. Repeat until the board is full. If a commit was wrong (an empty cell is
+   left with no candidates), restart from the givens. After the attempt or
+   time cap the player reports `did_not_finish`, never a wrong board.
 
-This is the honest alternative: **genuine quantum optimization, on a
-problem small enough to run**, with no classical-speedup claim at this
-circuit depth (see README). In practice the sub-problem solver succeeds
-on ~90–100 % of generated Hard puzzles at p = 2 (`quantum/verify_qaoa.py`).
+Measured at race settings (p = 1, 3 COBYLA restarts, 12-qubit budget) on 8
+generated Hard puzzles: **6/8 boards solved**, mean 23.6 s, max 100 s,
+about 27 QAOA steps and 7.9 attempts per board. The Rx mixer leaks
+amplitude out of the one-hot subspace, which limits p = 1 QAOA. An XY mixer,
+which keeps the state one-hot, is the planned improvement. This is
+**genuine quantum optimization with no classical-speedup claim**.
 
 ## 5. One-line summary
 
 > Full-board Grover for 9×9 needs ≈ 257–324 qubits and ≈ 10³⁸ iterations —
 > physically impossible. We show real Grover where it fits (4×4) and
-> QAOA where it is the runnable choice (9×9 sub-problem).
+> iterative QAOA where it is the runnable choice (9×9, one small step at a time).

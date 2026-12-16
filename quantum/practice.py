@@ -127,7 +127,7 @@ def step1_ideal_grover():
     qc, _ = build_grover_circuit(PUZZLE_4X4)
     counts = simulate(qc, scale=0.0)
     bitstring = max(counts, key=counts.get)
-    board = _decode_grover(bitstring)
+    board = _decode_grover(bitstring, PUZZLE_4X4)
     p = counts[bitstring] / sum(counts.values())
 
     print(f"  top bitstring: {bitstring}   ({p * 100:.1f}% of shots)")
@@ -279,9 +279,9 @@ def step6_metrics(metrics):
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-def _decode_grover(bitstring):
-    from encoder import decode_bitstring
-    return decode_bitstring(bitstring)
+def _decode_grover(bitstring, puzzle=PUZZLE_4X4_ONE_BLANK):
+    from grover import decode_blanks
+    return decode_blanks(puzzle, bitstring)
 
 
 def _decode_onehot(index, offsets, group):

@@ -9,8 +9,8 @@
 import sys
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, transpile
 from qiskit_aer import AerSimulator
-from encoder import decode_bitstring, VALUE_TO_BITS
-from grover import add_neq_check, is_valid_solution
+from encoder import VALUE_TO_BITS
+from grover import add_neq_check, decode_blanks, is_valid_solution
 
 
 SIMULATOR_SV  = AerSimulator(method='statevector')
@@ -69,10 +69,7 @@ def test_oracle_clean_ancillas():
     print("STEP 2 — Oracle is reversible (all ancillas return to |0>)")
     print("=" * 60)
 
-    from grover import build_oracle, active_constraint_pairs
-    from encoder import encode_board, cell_qubits
-
-    TOTAL = 32
+    from grover import build_oracle, oracle_layout
 
     board = [
         [1, 2, 3, 4],
@@ -80,29 +77,22 @@ def test_oracle_clean_ancillas():
         [2, 3, 4, 0],
         [4, 1, 0, 3],
     ]
-    givens, empty_cells = encode_board(board)
-    n_anc = 3 + len(active_constraint_pairs(empty_cells)) + 1
+    layout = oracle_layout(board)
+    n_anc  = layout['num_ancillas']
 
-    data  = QuantumRegister(TOTAL,  'data')
+    # Only the blanks get data qubits; givens are constants inside the oracle.
+    data  = QuantumRegister(2 * len(layout['blanks']), 'data')
     anc   = QuantumRegister(n_anc,  'anc')
     phase = QuantumRegister(1,      'phase')
     meas  = ClassicalRegister(n_anc, 'meas')
 
     qc = QuantumCircuit(data, anc, phase, meas)
-
-    for qubit_idx, bit_val in givens:
-        if bit_val == 1:
-            qc.x(data[qubit_idx])
-
-    for (row, col) in empty_cells:
-        lq, hq = cell_qubits(row, col)
-        qc.h(data[lq])
-        qc.h(data[hq])
+    qc.h(data)
 
     qc.x(phase[0])
     qc.h(phase[0])
 
-    build_oracle(qc, data, anc, phase[0], empty_cells)
+    build_oracle(qc, board, list(data), anc, phase[0])
 
     qc.measure(anc, meas)
     qc_t   = transpile(qc, SIMULATOR_MPS)
@@ -145,7 +135,7 @@ def test_one_empty():
     total = sum(counts.values())
     passed = False
     for bs, cnt in top3:
-        dec   = decode_bitstring(bs)
+        dec   = decode_blanks(board, bs)
         valid = is_valid_solution(dec)
         correct = dec[3][3] == 3
         if correct and valid: passed = True
@@ -185,7 +175,7 @@ def test_two_empty():
     total = sum(counts.values())
     passed = False
     for bs, cnt in top5:
-        dec   = decode_bitstring(bs)
+        dec   = decode_blanks(board, bs)
         valid = is_valid_solution(dec)
         correct = dec[2][3] == 1 and dec[3][2] == 2
         if correct and valid: passed = True

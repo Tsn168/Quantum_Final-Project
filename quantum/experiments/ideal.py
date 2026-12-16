@@ -27,8 +27,7 @@ from __future__ import annotations
 
 import math
 
-from encoder import decode_bitstring
-from grover import build_grover_circuit
+from grover import build_grover_circuit, decode_blanks
 
 from . import noise
 from .problems import (GROVER_PUZZLE, GROVER_SOLUTION, qaoa_suite,
@@ -52,9 +51,10 @@ def grover_circuit():
 def grover_quality(counts: dict) -> dict:
     total = sum(counts.values())
     correct_shots = sum(
-        shots for bits, shots in counts.items() if decode_bitstring(bits) == GROVER_SOLUTION)
+        shots for bits, shots in counts.items()
+        if decode_blanks(GROVER_PUZZLE, bits) == GROVER_SOLUTION)
     bitstring, _ = top_state(counts)
-    decoded = decode_bitstring(bitstring) if bitstring else None
+    decoded = decode_blanks(GROVER_PUZZLE, bitstring) if bitstring else None
     return {
         "p_correct": correct_shots / total if total else 0.0,
         "top_bitstring": bitstring,

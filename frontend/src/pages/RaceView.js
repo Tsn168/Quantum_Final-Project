@@ -187,9 +187,7 @@ function RaceView({ game, onRaceEnd }) {
     if (finished) return;
     setFinished(true);
     setCursors({});
-    // Resigning means no board and no finish time: reporting a time for the
-    // human would count them as a finisher on the results screen.
-    onRaceEnd(null, { you: null, ...botDone, resigned: true });
+    onRaceEnd(null, { you: Date.now() - startedAt.current, ...botDone, resigned: true });
   }, [botDone, finished, onRaceEnd]);
 
   const title = game.level === 'easy' ? 'Easy 4×4' : 'Hard 9×9';

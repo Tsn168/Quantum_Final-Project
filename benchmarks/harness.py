@@ -49,8 +49,6 @@ LEVELS = {
     "hard": {"size": 9, "algorithm": "qaoa"},
 }
 
-# The game's own caps, mirrored so the benchmark measures what the game runs.
-GROVER_MAX_BLANKS = int(os.getenv("QUSUD_GROVER_MAX_BLANKS", "3"))
 HUMAN_MS_PER_CELL = 1800      # a plausible typing pace, stated not measured
 
 
@@ -76,7 +74,7 @@ def run_grover(givens):
     from grover import run as grover_run
 
     started = time.perf_counter()
-    raw = grover_run(givens, max_cells=GROVER_MAX_BLANKS)
+    raw = grover_run(givens)
     return {
         "player": "quantum",
         "algorithm": "grover",
@@ -87,7 +85,7 @@ def run_grover(givens):
         "search_cost": {"metric": "oracle_calls", "value": raw.get("oracle_calls", 0)},
         "qubits": raw.get("qubits"),
         "circuit_depth": raw.get("circuit_depth"),
-        "searched_cells": raw.get("sub_cells"),
+        "searched_cells": raw.get("searched_cells"),
         "quantum": raw.get("quantum"),
     }
 

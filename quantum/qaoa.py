@@ -3,16 +3,20 @@
 #
 # QAOA solver for the Hard (9×9) level.
 #
-# Full-board QAOA on 9×9 is out of reach, so — as described in the README —
-# we hand QAOA a small, genuinely constrained sub-problem and let it
-# *commit* those values; a classical solver then completes the rest. The
-# board is valid only if QAOA chose correctly, so the quantum player really
-# decides the outcome (it is not a disguised backtracker).
+# Full-board QAOA on 9×9 is out of reach, so `run` uses iterative QAOA: it
+# solves the board one small sub-problem at a time (at most
+# STEP_QUBIT_BUDGET qubits), commits digits read from QAOA's measurements,
+# and moves on. No classical solver fills any cell. If a commit was wrong
+# (some empty cell is left with no candidates), the board restarts from the
+# givens; after the attempt cap it reports did_not_finish.
 #
-# Sub-problem choice: a single row / column / box with 2..max_cells empty
-# cells, minimising the total number of candidates. Those cells are
-# mutually constraining and tightly restricted, which is what makes a
-# small QAOA able to solve them.
+# Step choice (`select_step_cells`): cells with one candidate first; when
+# there are none, a whole row / column / box that fits the budget, then the
+# most constrained cells coupled to it. Commit (`choose_commit`): the cells
+# whose digit agrees across every feasible measured sample.
+#
+# `select_sub_problem` (a single row / column / box with 2..max_cells
+# blanks) is still used by the research experiments.
 #
 # Encoding (one-hot over candidates):
 #   A cell with candidates {d1..dm} gets m qubits, and a valid assignment
@@ -50,28 +54,35 @@ DEFAULT_QUBIT_BUDGET = 20  # cap on total one-hot qubits
 DEFAULT_P          = 2     # QAOA depth (p=2 was the reliable choice)
 DEFAULT_MAXITER    = 120   # COBYLA iterations per restart
 DEFAULT_RESTARTS   = 2
-DEFAULT_VERIFY_TOP = 8     # try QAOA's top-k feasible guesses before giving up
+DEFAULT_SHOTS      = 1024  # measurements per QAOA step
+STEP_QUBIT_BUDGET  = 12    # cap on one-hot qubits per iterative step
+DEFAULT_STEP_RETRIES = 3   # QAOA runs per step before the attempt is abandoned
+DEFAULT_MAX_ATTEMPTS = 30  # whole-board restarts from the givens
+DEFAULT_TIME_BUDGET_S = 100.0  # stop restarting before the 120 s race timeout
+DEFAULT_COMMIT     = 'consensus'  # see choose_commit
 
 # ── Live-race effort ─────────────────────────────────────────────────────────
-# The game runs QAOA on a classical simulator, so wall-clock is dominated by
-# statevector emulation. A shallower p=1 ansatz with a single COBYLA restart
-# does genuinely less emulation work per solve (≈25 evaluations vs ≈107), which
-# is why the quantum panel can finish a Hard race before the classical solver.
-# This is a simulator-effort choice, NOT a quantum speedup: the deeper p=2
-# configuration (DEFAULT_*) is kept for the research experiments, where solution
-# quality matters more than live latency. Verified at 30/30 correct on fresh
-# Hard puzzles, faster than the classical solver in 27/30 games.
+# The game runs QAOA on a classical simulator. Iterative QAOA runs one QAOA
+# per sub-problem (~25-55 per board), so the race uses p=1 and 60 COBYLA
+# iterations per restart. It needs 3 restarts: from a random start, COBYLA at
+# p=1 often settles at beta≈pi/2, where the Rx mixer pushes the state out of
+# the one-hot subspace and no measured sample is feasible; another restart
+# usually finds beta≈0. This is a simulator-effort choice, NOT a quantum
+# speedup. The deeper p=2 configuration (DEFAULT_*) is kept for the research
+# experiments.
 RACE_P        = 1
 RACE_MAXITER  = 60
-RACE_RESTARTS = 1
+RACE_RESTARTS = 3
 
-# Measured A/B on 100 freshly generated Hard puzzles (same stream, both settings):
-#   verify_top=3  → 86/100 solved, 181 ms/puzzle
-#   verify_top=8  → 99/100 solved, 188 ms/puzzle
-# Trying more of QAOA's own ranked guesses therefore costs ~7 ms (within
-# run-to-run noise) while removing most misses. 8 is the default; raise it if a
-# particular batch needs more. A rare miss is reported as an unfinished game
-# (did_not_finish), never as a wrong solution.
+# Measured with RACE settings, budget 12, consensus commit, singles-first
+# anchoring, on the first 8 of a fixed set of freshly generated Hard puzzles
+# (2 runs in parallel): 6/8 full boards correct, mean 23.6 s, max 100.3 s,
+# mean 27 steps, mean 7.9 attempts, mean 18.8k circuit evaluations, 12 qubits.
+# Budget 14: also 6/8, mean 30.7 s. Budget 16: 5/8, slower (14 ms/eval vs
+# ~1 ms at 12 qubits). Strict commit (whole most-frequent feasible sample),
+# greedy selection, budget 14: 5/8. Today's single row/col/box selection used
+# iteratively: 0/5. A miss is reported as did_not_finish, never as a wrong board.
+# Most wall time is scipy's pure-Python COBYLA, not the statevector.
 
 
 # ── Sub-problem selection ─────────────────────────────────────────────────────
@@ -137,6 +148,59 @@ def select_sub_problem(board, max_cells=DEFAULT_MAX_CELLS,
         if len(picked) >= max_cells:
             break
     return picked
+
+
+def select_step_cells(board, qubit_budget=None, skip=(), anchor_groups=True):
+    """
+    The next iterative-QAOA sub-problem.
+
+    Returns (sub, anchor): `sub` is [(cell, candidates), ...] over empty
+    cells using at most `qubit_budget` one-hot qubits ([] when the board has
+    no blanks); `anchor` is the index (in `_groups` order) of the row /
+    column / box whose blanks were all included, or None.
+
+    1. Anchor: the whole group (every blank of one row, column or box) with
+       the fewest qubits that fits the budget and is not in `skip`. With all
+       of a group's blanks in one Hamiltonian, every feasible state places
+       each missing digit exactly once in that group.
+    2. Fill the rest of the budget most-constrained first (fewest
+       candidates); among equally constrained cells, the one sharing the
+       most rows/columns/boxes with the cells already picked goes first, so
+       the Hamiltonian couples them with conflict terms.
+
+    Only candidate counts are used, never a solved value.
+    """
+    budget = STEP_QUBIT_BUDGET if qubit_budget is None else qubit_budget
+    size = len(board)
+    pool = [((r, c), sorted(sudoku_utils.candidates(board, r, c)))
+            for r in range(size) for c in range(size) if board[r][c] == 0]
+    picked, used, anchor = [], 0, None
+    if anchor_groups and all(len(cand) > 1 for _, cand in pool):
+        options = []
+        for index, group in enumerate(_groups(size)):
+            members = [entry for entry in pool if entry[0] in group]
+            qubits = sum(len(cand) for _, cand in members)
+            if members and qubits <= budget and index not in skip:
+                options.append((qubits, index, members))
+        if options:
+            _, anchor, picked = min(options, key=lambda option: option[:2])
+            used = sum(len(cand) for _, cand in picked)
+            pool = [entry for entry in pool if entry not in picked]
+    while pool:
+        def key(entry):
+            cell, cand = entry
+            links = sum(sudoku_utils.shares_group(size, cell, other) for other, _ in picked)
+            return (len(cand), -links, cell)
+        fitting = [entry for entry in pool if used + len(entry[1]) <= budget]
+        if not fitting:
+            break
+        best = min(fitting, key=key)
+        picked.append(best)
+        used += len(best[1])
+        pool.remove(best)
+    if not picked and pool:                   # one cell wider than the budget
+        picked.append(min(pool, key=lambda entry: len(entry[1])))
+    return picked, anchor
 
 
 # ── Cost Hamiltonian ──────────────────────────────────────────────────────────
@@ -295,56 +359,137 @@ def optimize(cost, n_qubits, initial, p, maxiter, restarts, seed):
     return probs, total_evals, history, params
 
 
-# ── Decode ────────────────────────────────────────────────────────────────────
+# ── Measure, decode & commit ──────────────────────────────────────────────────
 
-def decode_ranked(prob, cost, offsets, sub, top=3):
-    """
-    Feasible assignments ordered by QAOA probability, best first.
-
-    Only feasible (one-hot, conflict-free) states are considered, so every
-    returned assignment satisfies the sub-problem's local constraints; the
-    classical completion step then checks whether it matches the unique
-    global solution.
-    """
-    feasible = np.where(cost <= cost.min() + 1e-6)[0]
-    order = feasible[np.argsort(prob[feasible])[::-1]][:top]
-    ranked = []
-    for index in order:
-        values = []
-        for (start, m), (_, cand) in zip(offsets, sub):
-            for bit in range(m):
-                if (int(index) >> (start + bit)) & 1:
-                    values.append(cand[bit])
-                    break
-        ranked.append(values)
-    return ranked
+def _decode(index, offsets, sub):
+    """Digits encoded by basis state `index` (one per sub-cell, None if not one-hot)."""
+    values = []
+    for (start, m), (_, cand) in zip(offsets, sub):
+        bits = [bit for bit in range(m) if (int(index) >> (start + bit)) & 1]
+        values.append(cand[bits[0]] if len(bits) == 1 else None)
+    return values
 
 
-def _sample_counts(prob, shots, seed, top=15):
-    """Sample `shots` outcomes from the distribution; keep the top states."""
-    n = int(round(np.log2(len(prob))))
+def _sample(prob, shots, rng):
+    """Draw `shots` measurement outcomes; return {state index: count}."""
     normalised = prob / prob.sum()
-    draws = np.random.default_rng(seed).choice(len(prob), size=shots, p=normalised)
+    draws = rng.choice(len(prob), size=shots, p=normalised)
     values, counts = np.unique(draws, return_counts=True)
-    order = np.argsort(counts)[::-1][:top]
-    return {format(int(values[i]), f'0{n}b'): int(counts[i]) for i in order}
+    return dict(zip(values.tolist(), counts.tolist()))
+
+
+def _top_counts(samples, n_qubits, top=15):
+    """The `top` most frequent outcomes as {bitstring: count} for the UI."""
+    order = sorted(samples.items(), key=lambda item: -item[1])[:top]
+    return {format(int(index), f'0{n_qubits}b'): count for index, count in order}
+
+
+def feasible_samples(samples, cost, offsets, sub):
+    """
+    The *measured* states with zero violations, decoded, most frequent
+    first: [(count, digits), ...]. Only states QAOA actually produced are
+    considered; nothing is read off the cost table beyond their own cost.
+    """
+    feasible = sorted(((count, index) for index, count in samples.items()
+                       if cost[index] < 1e-6), key=lambda item: (-item[0], item[1]))
+    return [(count, _decode(index, offsets, sub)) for count, index in feasible]
+
+
+def choose_commit(feasible, commit=DEFAULT_COMMIT, guess=True):
+    """
+    Which sub-cells to fill from the step's feasible measurements:
+    {position in sub: digit}. Every digit is read from a measured sample.
+
+    commit='sample'    : every cell of the most frequent feasible sample.
+    commit='consensus' : only the cells whose digit is the same in *every*
+                         feasible sample measured. If there is none and
+                         `guess` is set, the single cell whose most common
+                         digit has the largest share of the feasible shots
+                         (its measured marginal), with that digit.
+    """
+    if not feasible:
+        return {}
+    top = feasible[0][1]
+    if commit == 'sample':
+        return dict(enumerate(top))
+    agreed = {i: digit for i, digit in enumerate(top)
+              if all(values[i] == digit for _, values in feasible)}
+    if agreed or not guess:
+        return agreed
+    shots = sum(count for count, _ in feasible)
+    best = None
+    for i in range(len(top)):
+        tally = {}
+        for count, values in feasible:
+            tally[values[i]] = tally.get(values[i], 0) + count
+        digit, count = max(tally.items(), key=lambda item: (item[1], -item[0]))
+        if best is None or count > best[2]:
+            best = (i, digit, count)
+    return {best[0]: best[1]} if best[2] / shots > 0 else {}
 
 
 # ── Solve ─────────────────────────────────────────────────────────────────────
 
-def run(board, box=None, mode='ideal', p=DEFAULT_P, max_cells=DEFAULT_MAX_CELLS,
-        maxiter=DEFAULT_MAXITER, restarts=DEFAULT_RESTARTS, shots=1024,
-        qubit_budget=DEFAULT_QUBIT_BUDGET, verify_top=DEFAULT_VERIFY_TOP, seed=None):
-    """
-    Solve a 9×9 puzzle: QAOA commits a small sub-problem, classical
-    completes the rest. Returns an API-contract SolverResult
-    (docs/api-contract.md) plus Somnang's flat fields and sub-problem info.
+def _has_dead_cell(board, size):
+    """True if some empty cell has no legal digit left (a committed value was wrong)."""
+    return any(not sudoku_utils.candidates(board, r, c)
+               for r in range(size) for c in range(size) if board[r][c] == 0)
 
-    QAOA only proposes *feasible* sub-assignments; `verify_top` of the
-    most probable are tried (classical completion verifies each), since a
-    shallow-QAOA distribution is approximate. If none completes, the player
-    returns status="did_not_finish", reason="no valid completion" — an
-    honest "the quantum guesses were wrong" rather than a fake solution.
+
+def _qaoa_step(sub, size, p, maxiter, restarts, shots, rng):
+    """
+    One QAOA sub-problem: build H_C, optimize the angles, measure `shots`
+    times and keep the zero-violation measurements (`feasible_samples`).
+
+    Returns the feasible measurements ([] if none) with the step's metrics.
+    """
+    cost, offsets, n = build_cost(sub, size)
+    initial = init_onehot(offsets, n)
+    seed = int(rng.integers(2 ** 31))
+    prob, evaluations, history, _ = optimize(cost, n, initial, p, maxiter, restarts, seed)
+    samples = _sample(prob, shots, rng)
+
+    c_opt, c_worst = float(cost.min()), float(cost.max())
+    expected = float(prob @ cost)
+    # Approximation ratio: 1 means the distribution sits on the optimal
+    # (zero-cost) sub-assignments; 0 means it is no better than random.
+    ratio = 1.0 if c_worst - c_opt < 1e-9 else max(
+        0.0, min(1.0, (c_worst - expected) / (c_worst - c_opt)))
+    return {
+        'feasible': feasible_samples(samples, cost, offsets, sub),
+        'evaluations': evaluations,
+        'history': history,
+        'qubits': n,
+        'offsets': offsets,
+        'ratio': ratio,
+        'expected': expected,
+        'optimal': c_opt,
+        'feasible_prob': float(prob[cost <= c_opt + 1e-6].sum()),
+        'counts': _top_counts(samples, n),
+    }
+
+
+def run(board, box=None, mode='ideal', p=DEFAULT_P, maxiter=DEFAULT_MAXITER,
+        restarts=DEFAULT_RESTARTS, shots=DEFAULT_SHOTS,
+        qubit_budget=STEP_QUBIT_BUDGET, max_attempts=DEFAULT_MAX_ATTEMPTS,
+        step_retries=DEFAULT_STEP_RETRIES, time_budget_s=DEFAULT_TIME_BUDGET_S,
+        commit=DEFAULT_COMMIT, anchor_groups=True, seed=None):
+    """
+    Solve a 9×9 puzzle with iterative QAOA. Every blank gets its digit from a
+    QAOA measurement; there is no classical solver.
+
+    Each step picks a small sub-problem (`select_step_cells`), runs QAOA on
+    its one-hot cost Hamiltonian, samples `shots` measurements and commits
+    the most frequent zero-violation sample. A step with no feasible sample
+    is re-run with a new seed, at most `step_retries` runs in total. If a
+    commit leaves an empty cell with no candidates (so it was wrong), the
+    whole board restarts from the givens with fresh seeds: no undo, no
+    backtracking. After `max_attempts` attempts or `time_budget_s` seconds
+    the player returns status="did_not_finish", reason="dead end": an
+    honest miss, never a wrong board.
+
+    Returns an API-contract SolverResult (docs/api-contract.md) plus the
+    flat fields; `_result` documents how per-step metrics are aggregated.
     """
     if mode != 'ideal':
         raise NotImplementedError(
@@ -354,64 +499,99 @@ def run(board, box=None, mode='ideal', p=DEFAULT_P, max_cells=DEFAULT_MAX_CELLS,
     started = perf_counter()
     has_blanks = any(board[r][c] == 0 for r in range(size) for c in range(size))
     if not has_blanks:
-        return _result(board, board, 'done', None, 0, 0, 0, {}, None, None, 0.0, [], None)
+        return _result(board, board, 'done', None, 0, 0, 0, {}, None, None, 0.0, [])
 
     # A given-cell conflict leaves some empty cell with no legal digit; the
     # puzzle is unsolvable, so reject it instead of encoding an empty cell.
-    if any(not sudoku_utils.candidates(board, r, c)
-           for r in range(size) for c in range(size) if board[r][c] == 0):
+    if _has_dead_cell(board, size):
         return _result(None, board, 'did_not_finish', 'unsolvable board',
-                       0, 0, 0, {}, None, None, 0.0, [], None)
+                       0, 0, 0, {}, None, None, 0.0, [])
 
-    sub = select_sub_problem(board, max_cells, qubit_budget)
-    if not sub:
-        return _result(None, board, 'did_not_finish', 'no sub-problem',
-                       0, 0, 0, {}, None, None, 0.0, [], None)
+    def out_of_time():
+        return perf_counter() - started > time_budget_s
 
-    cost, offsets, n = build_cost(sub, size)
-    initial = init_onehot(offsets, n)
-    prob, evaluations, history, _ = optimize(cost, n, initial, p, maxiter, restarts, seed)
-    ranked = decode_ranked(prob, cost, offsets, sub, top=max(1, verify_top))
+    rng = np.random.default_rng(seed)
+    total_evals, max_qubits, max_depth, attempts = 0, 0, 0, 0
+    depths = {}
+    solution, reason = None, 'dead end'
+    steps, cells, values = [], [], []          # the latest attempt's record
 
-    # Commit QAOA's guesses (most probable first) and let the classical
-    # solver complete; the first completion that is valid wins.
-    solution, status, reason, values = None, 'did_not_finish', 'no valid completion', ranked[0]
-    for candidate in ranked:
-        committed = [row[:] for row in board]
-        for (cell, _), value in zip(sub, candidate):
-            committed[cell[0]][cell[1]] = value
-        try:
-            completed = sudoku_utils.solve(committed)
-        except ValueError:
-            continue
-        if sudoku_utils.is_valid_solution(completed):
-            solution, status, reason, values = completed, 'done', None, candidate
+    while attempts < max(1, max_attempts) and not out_of_time():
+        attempts += 1
+        work = [row[:] for row in board]
+        steps, cells, values = [], [], []
+        stale = set()        # anchor groups that committed nothing since the last commit
+        failed = False
+        while not failed:
+            sub, anchor = select_step_cells(work, qubit_budget, skip=stale,
+                                            anchor_groups=anchor_groups)
+            if not sub:                            # every blank is committed
+                break
+            for _ in range(max(1, step_retries)):
+                step = _qaoa_step(sub, size, p, maxiter, restarts, shots, rng)
+                total_evals += step['evaluations']
+                # Depth depends only on n and the longest W-state block.
+                key = (step['qubits'], max(m for _, m in step['offsets']))
+                if key not in depths:
+                    depths[key] = build_ansatz(
+                        step['qubits'], np.zeros(1 << step['qubits']),
+                        np.zeros(p), np.zeros(p), step['offsets']).depth()
+                max_qubits = max(max_qubits, step['qubits'])
+                max_depth = max(max_depth, depths[key])
+                if step['feasible'] or out_of_time():
+                    break
+            steps.append(step)
+            if not step['feasible']:               # no measured state was valid
+                failed = True
+                break
+            # Guess only once every fitting anchor group has been tried.
+            chosen = choose_commit(step['feasible'], commit, guess=anchor is None)
+            if not chosen:
+                stale.add(anchor)
+                continue
+            stale.clear()
+            for position, value in sorted(chosen.items()):
+                cell = sub[position][0]
+                work[cell[0]][cell[1]] = value
+                cells.append(list(cell))
+                values.append(value)
+            failed = _has_dead_cell(work, size) or out_of_time()
+        if not failed and sudoku_utils.is_valid_solution(work):
+            solution, reason = work, None
             break
 
-    c_opt, c_worst = float(cost.min()), float(cost.max())
-    expected = float(prob @ cost)
-    # Approximation ratio: 1 means the distribution sits on the optimal
-    # (zero-cost) sub-assignments; 0 means it is no better than random.
-    ratio = 1.0 if c_worst - c_opt < 1e-9 else max(
-        0.0, min(1.0, (c_worst - expected) / (c_worst - c_opt)))
-    feasible_prob = float(prob[cost <= c_opt + 1e-6].sum())
-
-    depth = build_ansatz(n, cost, np.zeros(p), np.zeros(p), offsets).depth()
-    counts = _sample_counts(prob, shots, seed)
-    elapsed_ms = (perf_counter() - started) * 1000.0
+    def mean(key):
+        return float(np.mean([step[key] for step in steps])) if steps else None
 
     return _result(
-        solution, board, status, reason, evaluations, n, depth, counts,
-        history, ratio, elapsed_ms, [list(cell) for cell, _ in sub],
-        values=values, expected_cost=expected, optimal_cost=c_opt,
-        feasible_prob=feasible_prob, shots=shots,
+        solution, board, 'done' if solution is not None else 'did_not_finish', reason,
+        total_evals, max_qubits, max_depth, steps[-1]['counts'] if steps else {},
+        [value for step in steps for value in step['history']], mean('ratio'),
+        (perf_counter() - started) * 1000.0, cells,
+        values=values, expected_cost=mean('expected'), optimal_cost=mean('optimal'),
+        feasible_prob=mean('feasible_prob'), shots=shots,
+        steps=len(steps), attempts=attempts,
     )
 
 
 def _result(solution, givens, status, reason, evaluations, qubits, depth,
             counts, history, ratio, time_ms, sub_cells, values=None,
-            expected_cost=None, optimal_cost=None, feasible_prob=None, shots=0):
-    """Assemble the SolverResult shape from docs/api-contract.md."""
+            expected_cost=None, optimal_cost=None, feasible_prob=None, shots=0,
+            steps=0, attempts=0):
+    """
+    Assemble the SolverResult shape from docs/api-contract.md.
+
+    Aggregation over the iterative run: `evaluations` counts every circuit
+    evaluation of every step, retry and attempt; `qubits` / `depth` are the
+    largest of any step; `ratio`, `expected_cost`, `optimal_cost` and
+    `feasible_prob` are means over the final attempt's steps; `history` is
+    the final attempt's per-step cost histories concatenated in order;
+    `counts` is the final step's measurement histogram; `sub_cells` /
+    `sub_values` are every cell QAOA committed in the final attempt, in
+    commit order (all blanks on success); `steps` is the number of QAOA
+    sub-problems in the final attempt and `attempts` the number of board
+    attempts (1 + restarts).
+    """
     correct = (solution is not None
                and sudoku_utils.is_valid_solution(solution)
                and sudoku_utils.consistent_with_givens(solution, givens))
@@ -445,6 +625,8 @@ def _result(solution, givens, status, reason, evaluations, qubits, depth,
         'feasible_probability': feasible_prob,
         'cost_history': history,
         'measurement_counts': counts,
+        'steps': steps,
+        'attempts': attempts,
     }
 
 
@@ -459,10 +641,11 @@ if __name__ == '__main__':
 
     puzzle = generate_puzzle('hard')['givens']
 
-    print("QAOA on a 9×9 sub-problem (generated Hard puzzle)...")
+    print("Iterative QAOA on a generated Hard puzzle...")
     result = run(puzzle, seed=1)
     print(f"  status={result['status']}  correct={result['correct']}")
-    print(f"  QAOA cells={result['sub_cells']} → {result['sub_values']}")
+    print(f"  steps={result['steps']}  attempts={result['attempts']}  "
+          f"cells committed={len(result['sub_cells'])}")
     print(f"  qubits={result['qubits']}  depth={result['circuit_depth']}  "
           f"evaluations={result['circuit_evaluations']}")
     print(f"  <C>={result['expected_cost']:.2f}  optimal={result['optimal_cost']:.2f}  "

@@ -1,18 +1,33 @@
 # grover.py
 # Owner: Somnang — Quantum Algorithm Engineer
 #
-# Grover's Search for 4x4 Sudoku (Easy level).
+# Grover's Search for 4x4 Sudoku (Easy level) over the WHOLE board.
 #
 # Strategy:
-#   1. Initialize given cells to their fixed values using X gates.
-#   2. Put all empty cells into equal superposition using H gates.
-#   3. Run Grover iterations (oracle + diffusion) ~√N times,
-#      where N = 4^(number of empty cells).
-#   4. Measure — the correct solution bitstring appears with highest probability.
+#   1. Allocate 2 data qubits per EMPTY cell (digit d <-> binary d-1, the
+#      encoder's VALUE_TO_BITS). Given cells get no qubits: they only appear
+#      inside the oracle, as classical constants.
+#   2. Put every data qubit in superposition: all 4^k assignments of the k
+#      blanks at once. No classical solver, no candidate pruning.
+#   3. Run floor(pi/4 * sqrt(4^k)) Grover iterations (oracle + diffusion);
+#      the puzzle has a unique solution, so M = 1.
+#   4. Measure. The most frequent bitstring is decoded into the blanks and
+#      merged into the givens; only that one measured board is checked.
 #
-# Qubit layout: 32 data + (k+4) ancilla + 1 phase qubits,
-# where k = number of active constraint pairs (pairs touching an empty cell).
-# See encoder.py for the full encoding scheme.
+# Oracle (Microsoft's Q# Sudoku sample uses the same split):
+#   - blank vs given: for every digit a blank can't be (a given in its row,
+#     column or box) an X-conjugated Toffoli compares the blank's 2 qubits
+#     with that constant. A blank's checks are mutually exclusive (it holds
+#     one digit), so they all XOR into ONE flag qubit per blank.
+#   - blank vs blank: add_neq_check (XNOR + Toffoli, computed in place on
+#     the second blank's qubits) sets one flag per pair of blanks that share
+#     a row, column or box.
+#   The phase qubit (|->) flips iff every flag is 0, then all flags are
+#   uncomputed back to |0>.
+#
+# Qubit layout: 2k data + (blank flags) + (blank-pair flags)
+# + 1 phase. Simulated gate by gate on Aer: statevector when the circuit
+# is narrow enough, else matrix_product_state.
 
 import math
 from time import perf_counter
@@ -21,204 +36,172 @@ from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, transpile
 from qiskit_aer import AerSimulator
 
 try:                                     # imported as a package (backend)
-    from .encoder import encode_board, decode_bitstring, cell_qubits
+    from .encoder import VALUE_TO_BITS, BITS_TO_VALUE, cell_qubits, decode_bitstring
     from . import sudoku_utils
 except ImportError:                      # run as a flat script (quantum/)
-    from encoder import encode_board, decode_bitstring, cell_qubits
+    from encoder import VALUE_TO_BITS, BITS_TO_VALUE, cell_qubits, decode_bitstring
     import sudoku_utils
 
-NUM_CELLS    = 16
-QUBITS_CELL  = 2
-TOTAL_QUBITS = NUM_CELLS * QUBITS_CELL   # 32
+SIZE = 4
 
 # Basis that Aer's MPS method accepts (decomposes mcx to cx/ccx).
 # Transpiling without a backend avoids the 63-qubit coupling-map cap.
 _AER_BASIS = ['x', 'h', 'z', 'cx', 'cz', 'ccx', 'rz', 'ry', 'rx', 'u',
               'tdg', 'sdg', 't', 's']
 
-# How many empty cells the quantum search handles by itself. Beyond this
-# the search space grows as 4^k and the circuit becomes too slow for a
-# live race; the remaining cells are completed classically (see run()).
-DEFAULT_MAX_CELLS = 4
+# Widest circuit simulated as a dense statevector; wider ones use MPS.
+STATEVECTOR_MAX_QUBITS = 28
 
 
-# ── Cell index helpers ────────────────────────────────────────────────────────
+# ── Board layout ──────────────────────────────────────────────────────────────
 
-def row_cells(row):
-    return [cell_qubits(row, col) for col in range(4)]
+def blank_cells(board):
+    """Empty cells in reading order; blank i owns data qubits 2i (low), 2i+1 (high)."""
+    return [(r, c) for r in range(SIZE) for c in range(SIZE) if board[r][c] == 0]
 
-def col_cells(col):
-    return [cell_qubits(row, col) for row in range(4)]
 
-def box_cells(box_row, box_col):
-    r0, c0 = box_row * 2, box_col * 2
-    return [cell_qubits(r0 + dr, c0 + dc) for dr in range(2) for dc in range(2)]
-
-def all_constraint_pairs():
-    pairs = []
-    for r in range(4):
-        cells = row_cells(r)
-        for i in range(len(cells)):
-            for j in range(i + 1, len(cells)):
-                pairs.append((cells[i], cells[j]))
-    for c in range(4):
-        cells = col_cells(c)
-        for i in range(len(cells)):
-            for j in range(i + 1, len(cells)):
-                pairs.append((cells[i], cells[j]))
-    for br in range(2):
-        for bc in range(2):
-            cells = box_cells(br, bc)
-            for i in range(len(cells)):
-                for j in range(i + 1, len(cells)):
-                    pairs.append((cells[i], cells[j]))
-    return pairs
+def forbidden_digits(board, cell):
+    """
+    Given digits in `cell`'s row, column or box: the "(empty square, digit it
+    can't be)" constants the oracle compares the blank against.
+    """
+    return sorted({board[r][c] for r in range(SIZE) for c in range(SIZE)
+                   if board[r][c] != 0 and (r, c) != cell and sudoku_utils.shares_group(SIZE, cell, (r, c))})
 
 
 def active_constraint_pairs(empty_cells):
     """
-    Only pairs where at least one cell is EMPTY can be violated by a
-    superposition state. Given–given pairs are constant and, since the
-    puzzle is valid, always satisfy the constraint → skip them.
-
-    Returns deduplicated (cell_a_qubits, cell_b_qubits) tuples.
+    Pairs (i, j), i < j, of indices into `empty_cells` whose cells share a
+    row, column or box. Only these blank-vs-blank pairs need a quantum
+    equality check; constraints against givens are checked as constants,
+    and given-vs-given pairs never change.
     """
-    empty   = set(empty_cells)
-    seen    = set()
-    pairs   = []
-
-    def add_group(cells):
-        for i in range(len(cells)):
-            for j in range(i + 1, len(cells)):
-                a, b = cells[i], cells[j]
-                if a not in empty and b not in empty:
-                    continue
-                key = (a, b) if a < b else (b, a)
-                if key in seen:
-                    continue
-                seen.add(key)
-                pairs.append((cell_qubits(*a), cell_qubits(*b)))
-
-    for r in range(4):
-        add_group([(r, c) for c in range(4)])
-    for c in range(4):
-        add_group([(r, c) for r in range(4)])
-    for br in range(2):
-        for bc in range(2):
-            add_group([(br * 2 + dr, bc * 2 + dc) for dr in range(2) for dc in range(2)])
-
-    return pairs
+    return [(i, j)
+            for i in range(len(empty_cells))
+            for j in range(i + 1, len(empty_cells))
+            if sudoku_utils.shares_group(SIZE, empty_cells[i], empty_cells[j])]
 
 
-def or_gate(qc, a, b, t):
+def oracle_layout(board):
     """
-    t <- a OR b, leaving a and b untouched. Self-inverse: applying it
-    again restores t to 0 (as long as a, b are unchanged), which makes it
-    safe for both computing and uncomputing the violation accumulator.
+    How build_oracle uses its ancilla register for `board`:
 
-    t must start at 0. Uses XOR identity: a|b = a ^ b ^ (a&b).
+        blanks       — empty cells (reading order)
+        forbidden    — {blank index: given digits it can't be}; a blank with
+                       no forbidden digit gets no flag
+        pairs        — blank-vs-blank index pairs (active_constraint_pairs)
+        num_ancillas — one flag per constrained blank + one per pair
+
+    Ancilla order: [blank flags..., pair flags...]. No scratch qubits: the
+    blank-vs-blank check runs in place (add_neq_check).
     """
-    qc.ccx(a, b, t)
-    qc.cx(a, t)
-    qc.cx(b, t)
+    blanks = blank_cells(board)
+    forbidden = {i: forbidden_digits(board, cell) for i, cell in enumerate(blanks)}
+    forbidden = {i: digits for i, digits in forbidden.items() if digits}
+    pairs = active_constraint_pairs(blanks)
+    return {
+        'blanks': blanks,
+        'forbidden': forbidden,
+        'pairs': pairs,
+        'num_ancillas': len(forbidden) + len(pairs),
+    }
 
 
-# ── add_neq_check ─────────────────────────────────────────────────────────────
+# ── Constraint checks ─────────────────────────────────────────────────────────
 
 def add_neq_check(qc, cell_a, cell_b, anc):
     """
-    Set anc[2] = 1 if cell_a == cell_b (constraint VIOLATION).
+    Flip anc[-1] if cell_a == cell_b (constraint VIOLATION).
 
-    Uses anc[0] and anc[1] as temporary scratch bits.
-    All scratch bits are uncomputed at the end.
+    XNOR + Toffoli, computed IN PLACE on cell_b to save two scratch qubits:
+    CX folds cell_a into cell_b (cell_b becomes a XOR b, bit by bit), X
+    turns that into XNOR (1 = bits equal), the Toffoli fires iff both bits
+    are equal, then everything is undone so cell_b is restored exactly.
+    Only anc[-1] is touched; any other entries of `anc` are ignored (they
+    were the old scratch bits).
 
     cell_a = (low_qubit, high_qubit)
     cell_b = (low_qubit, high_qubit)
-    anc    = [scratch0, scratch1, result]
+    anc    = [..., result]
     """
     la, ha = cell_a
     lb, hb = cell_b
-    s0, s1, res = anc[0], anc[1], anc[2]
+    res = anc[-1]
 
-    # s0 = XNOR(la, lb)  →  1 if low bits equal
-    qc.cx(la, s0)
-    qc.cx(lb, s0)
-    qc.x(s0)
+    qc.cx(la, lb)          # lb = XNOR(la, lb) after the X below
+    qc.cx(ha, hb)          # hb = XNOR(ha, hb) after the X below
+    qc.x([lb, hb])
+    qc.ccx(lb, hb, res)    # res ^= (cell_a == cell_b)
+    qc.x([lb, hb])         # uncompute: restore cell_b
+    qc.cx(ha, hb)
+    qc.cx(la, lb)
 
-    # s1 = XNOR(ha, hb)  →  1 if high bits equal
-    qc.cx(ha, s1)
-    qc.cx(hb, s1)
-    qc.x(s1)
 
-    # res = s0 AND s1  →  1 if both bit pairs equal (full cell equality)
-    qc.ccx(s0, s1, res)
-
-    # Uncompute s1
-    qc.x(s1)
-    qc.cx(hb, s1)
-    qc.cx(ha, s1)
-
-    # Uncompute s0
-    qc.x(s0)
-    qc.cx(lb, s0)
-    qc.cx(la, s0)
+def add_given_check(qc, cell, digit, flag):
+    """
+    Flip `flag` if the blank's qubits `cell` = (low, high) hold the classical
+    constant `digit`: a Toffoli whose controls are X-conjugated where the
+    constant's bit is 0.
+    """
+    low, high = cell
+    low_bit, high_bit = VALUE_TO_BITS[digit]
+    zeros = [q for q, bit in ((low, low_bit), (high, high_bit)) if bit == 0]
+    if zeros:
+        qc.x(zeros)
+    qc.ccx(low, high, flag)
+    if zeros:
+        qc.x(zeros)
 
 
 # ── Oracle ────────────────────────────────────────────────────────────────────
 
-def build_oracle(qc, data_qubits, ancilla_qubits, phase_qubit, empty_cells=None):
+def _apply_checks(qc, layout, data_qubits, ancilla_qubits, reverse=False):
+    """Set every flag to 1 iff its constraint is violated. Self-inverse."""
+    flags = list(ancilla_qubits[:layout['num_ancillas']])
+    blank_flags = flags[:len(layout['forbidden'])]
+    pair_flags = flags[len(layout['forbidden']):]
+
+    def cell(i):
+        return data_qubits[2 * i], data_qubits[2 * i + 1]
+
+    checks = [(add_given_check, (cell(i), value, flag))
+              for flag, (i, values) in zip(blank_flags, layout['forbidden'].items())
+              for value in values]
+    checks += [(add_neq_check, (cell(i), cell(j), [flag]))
+               for flag, (i, j) in zip(pair_flags, layout['pairs'])]
+
+    for check, args in (reversed(checks) if reverse else checks):
+        check(qc, *args)
+    return flags
+
+
+def build_oracle(qc, board, data_qubits, ancilla_qubits, phase_qubit):
     """
-    Phase-kickback oracle for 4×4 Sudoku.
+    Phase-kickback oracle for a 4x4 Sudoku board: flips the phase of every
+    assignment of the blanks that obeys all row, column and box rules.
 
-    Marks every VALID board with a -1 phase. A board is valid when none of
-    the constraint pairs (row, column, box) contains two equal cells.
+    `data_qubits`    — 2 per blank, blank i at [2i] (low) and [2i+1] (high)
+    `ancilla_qubits` — at least oracle_layout(board)['num_ancillas'], all |0>
+    `phase_qubit`    — prepared in |->
 
-    Reversible OR chain:
-      acc[0] = 0
-      acc[i] = acc[i-1] OR violation_i        (via or_gate, self-inverse)
-    acc[k] = 1 iff at least one constraint is violated. The phase kickback
-    fires when acc[k] == 0 (valid), so we X around the CX.
-
-    ancilla layout (k = number of active pairs):
-        [0]     = s0 scratch
-        [1]     = s1 scratch
-        [2]     = violation flag from add_neq_check
-        [3 .. 3+k] = acc[0..k] running-OR chain (all start at 0)
-
-    Every ancilla is returned to |0> — the oracle is a pure phase gate on
-    the data register.
-
-    `empty_cells`: list of (row,col) positions that are in superposition.
-    If None, every pair is checked (used for testing a fully-given board).
+    Givens never get qubits: each "blank can't be digit d" rule is a
+    comparison against the constant d (add_given_check). All of one blank's
+    given checks XOR into one flag because at most one of them can fire.
+    Blank-vs-blank pairs use add_neq_check. The phase flips iff every flag
+    is 0; then the flags are uncomputed, so every ancilla returns to |0>
+    and the oracle is a pure phase on the data register.
     """
-    if empty_cells is None:
-        pairs = all_constraint_pairs()
-    else:
-        pairs = active_constraint_pairs(empty_cells)
+    layout = oracle_layout(board)
+    flags = _apply_checks(qc, layout, data_qubits, ancilla_qubits)
 
-    s0, s1, res = ancilla_qubits[0], ancilla_qubits[1], ancilla_qubits[2]
-    chain       = list(ancilla_qubits[3:3 + len(pairs) + 1])
-    scratch     = [s0, s1, res]
+    if flags:
+        qc.x(flags)                        # 1 = constraint satisfied
+        qc.mcx(flags, phase_qubit)         # all satisfied → kickback −1
+        qc.x(flags)
+    else:                                  # nothing can be violated: all valid
+        qc.x(phase_qubit)
 
-    # ── Forward: build the running-OR chain ──────────────────────────
-    for i, (cell_a, cell_b) in enumerate(pairs, start=1):
-        add_neq_check(qc, cell_a, cell_b, scratch)   # res = 1 iff cells equal
-        or_gate(qc, chain[i - 1], res, chain[i])     # chain[i] = chain[i-1] OR res
-        add_neq_check(qc, cell_a, cell_b, scratch)   # uncompute res
-
-    any_viol = chain[len(pairs)]
-
-    # any_viol = 1 → invalid board ; 0 → valid board
-    qc.x(any_viol)                 # flip: 1 = valid
-    qc.cx(any_viol, phase_qubit)   # phase kickback for valid boards
-    qc.x(any_viol)
-
-    # ── Uncompute: clear the chain and all scratches ────────────────
-    for i in range(len(pairs), 0, -1):
-        cell_a, cell_b = pairs[i - 1]
-        add_neq_check(qc, cell_a, cell_b, scratch)   # recompute res
-        or_gate(qc, chain[i - 1], res, chain[i])     # self-inverse → clears chain[i]
-        add_neq_check(qc, cell_a, cell_b, scratch)   # uncompute res
+    _apply_checks(qc, layout, data_qubits, ancilla_qubits, reverse=True)
 
 
 # ── Diffusion Operator ────────────────────────────────────────────────────────
@@ -249,82 +232,129 @@ def build_diffusion(qc, empty_qubits):
 
 # ── Full Circuit ──────────────────────────────────────────────────────────────
 
+def grover_iterations(num_blanks):
+    """
+    floor(pi/4 * sqrt(4^k)), at least 1 (one marked board, M = 1).
+    Floor, not round: rounding up overshoots for small N (N=4 wants 1
+    iteration, but round(1.57) = 2 rotates past the marked state).
+    """
+    return max(1, math.floor((math.pi / 4) * math.sqrt(4 ** num_blanks)))
+
+
 def build_grover_circuit(board, num_iterations=None):
     """
-    Build the full Grover circuit for a 4x4 Sudoku board.
+    Build the full-board Grover circuit for a 4x4 Sudoku board.
+
+    Registers: data (2 per blank), anc (oracle_layout), phase (1), and a
+    classical `meas` register over the data qubits only. Measured bitstrings
+    are Qiskit little-endian (rightmost char = low bit of the first blank in
+    reading order); decode them with decode_blanks(board, bitstring).
 
     Returns:
         qc            — the QuantumCircuit
-        empty_qubits  — list of qubit objects in the search space
+        empty_qubits  — the data qubits (the search space)
     """
-    givens, empty_cells = encode_board(board)
-
-    num_empty = len(empty_cells)
-    N = 4 ** num_empty
+    layout = oracle_layout(board)
+    num_blanks = len(layout['blanks'])
+    if num_blanks == 0:
+        raise ValueError("board has no empty cells to search")
     if num_iterations is None:
-        # floor, not round: rounding up overshoots for small N (e.g. N=4
-        # wants 1 iteration, but round(1.57) = 2 and Grover then rotates
-        # past the marked state).
-        num_iterations = max(1, math.floor((math.pi / 4) * math.sqrt(N)))
+        num_iterations = grover_iterations(num_blanks)
 
-    n_pairs = len(active_constraint_pairs(empty_cells))
-    n_anc   = 3 + n_pairs + 1          # 3 scratch + (k+1) OR-chain qubits
-
-    data  = QuantumRegister(TOTAL_QUBITS, 'data')
-    anc   = QuantumRegister(n_anc,        'anc')
-    phase = QuantumRegister(1,            'phase')
-    meas  = ClassicalRegister(TOTAL_QUBITS, 'meas')
-
+    data  = QuantumRegister(2 * num_blanks,         'data')
+    anc   = QuantumRegister(layout['num_ancillas'], 'anc')
+    phase = QuantumRegister(1,                      'phase')
+    meas  = ClassicalRegister(2 * num_blanks,       'meas')
     qc = QuantumCircuit(data, anc, phase, meas)
 
-    # Set given cells
-    for qubit_idx, bit_val in givens:
-        if bit_val == 1:
-            qc.x(data[qubit_idx])
+    empty_qubits = list(data)
+    qc.h(empty_qubits)                     # all 4^k assignments
 
-    # Superposition over empty cells
-    empty_qubits = []
-    for (row, col) in empty_cells:
-        lq, hq = cell_qubits(row, col)
-        qc.h(data[lq])
-        qc.h(data[hq])
-        empty_qubits.extend([data[lq], data[hq]])
-
-    # Phase qubit → |->
-    qc.x(phase[0])
+    qc.x(phase[0])                         # phase qubit → |->
     qc.h(phase[0])
 
-    # Grover iterations
     for _ in range(num_iterations):
-        build_oracle(qc, data, anc, phase[0], empty_cells)
+        build_oracle(qc, board, empty_qubits, anc, phase[0])
         build_diffusion(qc, empty_qubits)
 
     qc.measure(data, meas)
     return qc, empty_qubits
 
 
+# ── Measurement decoding ──────────────────────────────────────────────────────
+
+def decode_blanks(board, bitstring):
+    """
+    Merge a measured data-register bitstring into the givens. Qiskit order:
+    counted from the right, bits 2i / 2i+1 are blank i's low / high bit.
+    """
+    bits = bitstring.replace(' ', '')[::-1]
+    solved = [row[:] for row in board]
+    for i, (r, c) in enumerate(blank_cells(board)):
+        solved[r][c] = BITS_TO_VALUE[(int(bits[2 * i]), int(bits[2 * i + 1]))]
+    return solved
+
+
+def board_bitstring(board):
+    """
+    A complete 4x4 board as the encoder's 32-bit Qiskit bitstring (cell
+    (r,c) at qubits cell_qubits(r,c), qubit 0 rightmost): the inverse of
+    encoder.decode_bitstring.
+    """
+    bits = ['0'] * (2 * SIZE * SIZE)
+    for r in range(SIZE):
+        for c in range(SIZE):
+            low_q, high_q = cell_qubits(r, c)
+            low_bit, high_bit = VALUE_TO_BITS[board[r][c]]
+            bits[low_q], bits[high_q] = str(low_bit), str(high_bit)
+    return ''.join(reversed(bits))
+
+
+def board_counts(board, counts):
+    """Data-register counts → counts keyed by the full 32-bit board bitstring."""
+    full = {}
+    for bits, shots in counts.items():
+        key = board_bitstring(decode_blanks(board, bits))
+        full[key] = full.get(key, 0) + shots
+    return full
+
+
 # ── Run ───────────────────────────────────────────────────────────────────────
 
-def run(board, box=None, mode='ideal', shots=2048, max_cells=DEFAULT_MAX_CELLS):
-    """
-    Solve a 4x4 puzzle with Grover's Search and return an API-contract
-    SolverResult (see docs/api-contract.md).
+def simulate(qc, shots=2048, seed=None):
+    """Gate-by-gate Aer run: statevector if narrow enough, else MPS."""
+    if qc.num_qubits <= STATEVECTOR_MAX_QUBITS:
+        sim = AerSimulator(method='statevector')
+        compiled = transpile(qc, sim, optimization_level=1)
+    else:
+        sim = AerSimulator(method='matrix_product_state')
+        compiled = transpile(qc, basis_gates=_AER_BASIS, optimization_level=1)
+    return sim.run(compiled, shots=shots, seed_simulator=seed).result().get_counts()
 
-    `max_cells` caps how many empty cells the quantum search solves. Larger
-    search spaces cost 4^k states / sqrt(4^k) iterations, which is too slow
-    for a live race, so the remaining cells are completed classically and
-    the quantum solver only decides the chosen sub-problem. Set `max_cells`
-    high enough to take the whole board if you can afford the runtime.
+
+def run(board, box=None, mode='ideal', shots=2048, seed=None):
+    """
+    Solve a 4x4 puzzle with full-board Grover search and return an
+    API-contract SolverResult (see docs/api-contract.md).
+
+    Every empty cell is searched (N = 4^k for k blanks); nothing is solved
+    classically. The answer is the most frequent measured board, accepted
+    only if that one board is a valid, complete Sudoku.
+
+    `measurement_counts` keys are full-board 32-bit bitstrings in the
+    encoder's layout (decode with encoder.decode_bitstring). The givens are
+    constants, so keys differ only in the searched cells (`searched_cells`,
+    every blank in reading order).
     """
     if mode != 'ideal':
         raise NotImplementedError(
             "noise modes are implemented in quantum/experiments (Rayu)")
     sudoku_utils.validate_board(board)
-    if len(board) != 4:
+    if len(board) != SIZE:
         raise ValueError("Grover solver only supports the 4x4 Easy level")
 
     started = perf_counter()
-    blanks = [(r, c) for r in range(4) for c in range(4) if board[r][c] == 0]
+    blanks = blank_cells(board)
 
     if not blanks:
         elapsed_ms = (perf_counter() - started) * 1000.0
@@ -333,37 +363,28 @@ def run(board, box=None, mode='ideal', shots=2048, max_cells=DEFAULT_MAX_CELLS):
         return _result(None, board, 0, 0, 0, {}, shots, elapsed_ms, [],
                        status='did_not_finish', reason='unsolvable board')
 
-    sub_cells = sudoku_utils.select_sub_cells(board, max_cells)
-    try:
-        full = sudoku_utils.solve(board)                      # classical completion
-    except ValueError:
-        # Given cells already conflict (or no solution exists): reject honestly
-        # instead of pretending Grover found an answer.
-        elapsed_ms = (perf_counter() - started) * 1000.0
-        return _result(None, board, 0, 0, 0, {}, shots, elapsed_ms, [],
-                       status='did_not_finish', reason='unsolvable board')
-    reduced = sudoku_utils.merge_with_classical(board, full, sub_cells)
+    qc, _ = build_grover_circuit(board)
+    counts = board_counts(board, simulate(qc, shots=shots, seed=seed))
+    measured = decode_bitstring(max(sorted(counts), key=counts.get))
 
-    qc, _   = build_grover_circuit(reduced)
-    sim     = AerSimulator(method='matrix_product_state')
-    qc_t    = transpile(qc, basis_gates=_AER_BASIS, optimization_level=1)
-    counts  = sim.run(qc_t, shots=shots).result().get_counts()
-
-    best_bitstring = max(counts, key=counts.get)
-    solution       = decode_bitstring(best_bitstring)
-
-    N          = 4 ** len(sub_cells)
-    iterations = max(1, math.floor((math.pi / 4) * math.sqrt(N)))
-    n_pairs    = len(active_constraint_pairs(sub_cells))
+    layout = oracle_layout(board)
+    iterations = grover_iterations(len(blanks))
+    checks = iterations * (sum(len(v) for v in layout['forbidden'].values())
+                           + len(layout['pairs']))
+    searched = [list(cell) for cell in blanks]
     elapsed_ms = (perf_counter() - started) * 1000.0
 
-    return _result(solution, board, iterations, iterations * n_pairs,
-                   qc.num_qubits, counts, shots, elapsed_ms,
-                   [list(cell) for cell in sub_cells], qc.depth())
+    if not sudoku_utils.is_valid_solution(measured):
+        # Conflicting givens (no board can be marked) or an unlucky shot.
+        return _result(None, board, iterations, checks, qc.num_qubits, counts,
+                       shots, elapsed_ms, searched, qc.depth(),
+                       status='did_not_finish', reason='no valid board measured')
+    return _result(measured, board, iterations, checks, qc.num_qubits, counts,
+                   shots, elapsed_ms, searched, qc.depth())
 
 
 def _result(solution, givens, oracle_calls, constraint_checks, qubits,
-            counts, shots, time_ms, sub_cells, depth=0,
+            counts, shots, time_ms, searched_cells, depth=0,
             status='done', reason=None):
     """Assemble the SolverResult shape from docs/api-contract.md."""
     correct = (solution is not None
@@ -386,14 +407,15 @@ def _result(solution, givens, oracle_calls, constraint_checks, qubits,
             'measurement_counts': counts,
             'cost_history': None,
             'approximation_ratio': None,
+            'searched_cells': searched_cells,
         },
-        # Somnang's flat fields (README return spec) + sub-problem metadata
+        # Somnang's flat fields (README return spec)
         'oracle_calls': oracle_calls,
         'constraint_checks': constraint_checks,
         'qubits': qubits,
         'circuit_depth': depth,
         'shots': shots,
-        'sub_cells': sub_cells,
+        'searched_cells': searched_cells,
         'measurement_counts': counts,
     }
 
@@ -406,7 +428,6 @@ is_valid_solution = sudoku_utils.is_valid_solution
 # ── Quick test ────────────────────────────────────────────────────────────────
 
 if __name__ == '__main__':
-    # 2 empty cells — feasible on MPS simulator
     test_board = [
         [1, 2, 3, 4],
         [3, 4, 1, 2],
@@ -414,7 +435,7 @@ if __name__ == '__main__':
         [4, 1, 0, 3],   # answer = 2
     ]
 
-    print("Running Grover's Search on 4x4 Sudoku (2 empty cells)...")
+    print("Running full-board Grover's Search on 4x4 Sudoku (2 empty cells)...")
     for row in test_board:
         print(" ", row)
 
@@ -423,9 +444,9 @@ if __name__ == '__main__':
     print(f"\nQubits:        {result['qubits']}")
     print(f"Circuit depth: {result['circuit_depth']}")
     print(f"Oracle calls:  {result['oracle_calls']}")
-    print(f"Valid:         {is_valid_solution(result['solution'])}")
+    print(f"Status:        {result['status']}  correct={result['correct']}")
     print("Solution:")
-    for row in result['solution']:
+    for row in result['solution'] or []:
         print(" ", row)
 
     print("\nTop 5 outcomes:")

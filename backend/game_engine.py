@@ -37,12 +37,6 @@ QUANTUM_TIMEOUT_S = {
     "hard": float(os.getenv("QUSUD_QAOA_TIMEOUT", "120")),
 }
 
-# Grover's cost grows as sqrt(4^blanks); generated Easy boards have 6-9 blanks,
-# which is too large for a live race. grover.run() searches at most this many
-# cells and completes the rest classically (the same hybrid idea QAOA uses on
-# Hard); the result reports exactly which cells Grover searched.
-GROVER_MAX_BLANKS = int(os.getenv("QUSUD_GROVER_MAX_BLANKS", "3"))
-
 HISTOGRAM_BARS = 16
 MAX_SESSIONS = 500
 RECENT_BOARDS = 200
@@ -97,11 +91,8 @@ def _run_grover(board: list[list[int]]) -> dict:
     _quantum_import_path()
     import grover
 
-    raw = grover.run(board, max_cells=GROVER_MAX_BLANKS)
-    searched = [tuple(cell) for cell in raw.get("sub_cells", [])]
-    raw["searched_cells"] = searched
-    raw["prefilled_cells"] = [cell for cell in empty_cells(board) if cell not in searched]
-    return raw
+    # Full-board Grover: every blank is searched (raw["searched_cells"]).
+    return grover.run(board)
 
 
 def _run_qaoa(board: list[list[int]]) -> dict:
@@ -287,7 +278,6 @@ def grover_result(raw: dict, givens, answer, time_ms: float) -> dict:
             "cost_history": None,
             "approximation_ratio": None,
             "searched_cells": [list(cell) for cell in raw["searched_cells"]],
-            "prefilled_cells": [list(cell) for cell in raw["prefilled_cells"]],
         },
     }
 
@@ -313,6 +303,8 @@ def qaoa_result(raw: dict, givens, answer, time_ms: float) -> dict:
         # good the distribution was, the sub-problem says what it optimized.
         "sub_cells": raw.get("sub_cells"),
         "sub_values": raw.get("sub_values"),
+        "steps": raw.get("steps"),
+        "attempts": raw.get("attempts"),
         "optimal_cost": raw.get("optimal_cost"),
         "feasible_probability": raw.get("feasible_probability"),
         "quantum": {

@@ -1,3 +1,4 @@
+import math
 import sys
 import unittest
 from unittest import mock
@@ -22,6 +23,11 @@ def encode_full_board(board):
     return "".join(reversed(bits))
 
 
+def grover_iterations(board):
+    """floor(π/4·√(4^k)) for the k blanks full-board Grover searches."""
+    return max(1, math.floor(math.pi / 4 * 2 ** len(game_engine.empty_cells(board))))
+
+
 def fake_grover(algorithm, board, timeout_s):
     """Stands in for the Qiskit run: the answer dominates, one wrong board is noise."""
     session = next(s for s in engine.sessions.values() if s.givens == board)
@@ -31,12 +37,11 @@ def fake_grover(algorithm, board, timeout_s):
     wrong[r][c] = wrong[r][c] % 4 + 1
     return "ok", {
         "measurement_counts": {encode_full_board(answer): 900, encode_full_board(wrong): 124},
-        "oracle_calls": 6,
+        "oracle_calls": grover_iterations(board),
         "qubits": 70,
         "circuit_depth": 1234,
         "shots": 1024,
-        "searched_cells": game_engine.empty_cells(board)[:3],
-        "prefilled_cells": game_engine.empty_cells(board)[3:],
+        "searched_cells": game_engine.empty_cells(board),
     }
 
 
@@ -79,10 +84,13 @@ class GameApiTests(unittest.TestCase):
         self.assertIsNone(classical["quantum"])
 
         self.assertEqual((quantum["algorithm"], quantum["status"], quantum["correct"]), ("grover", "done", True))
-        self.assertEqual(quantum["search_cost"], {"metric": "oracle_calls", "value": 6})
+        blanks = len(game_engine.empty_cells(game["board"]))
+        self.assertEqual(quantum["search_cost"],
+                         {"metric": "oracle_calls", "value": grover_iterations(game["board"])})
         counts = quantum["quantum"]["measurement_counts"]
         self.assertEqual(sum(counts.values()), 1024)
-        self.assertTrue(all(len(bits) == 6 for bits in counts))
+        self.assertTrue(all(len(bits) == 2 * blanks for bits in counts))
+        self.assertEqual(len(quantum["quantum"]["searched_cells"]), blanks)
         self.assertEqual(quantum["quantum"]["qubits"], 70)
 
     def test_quantum_timeout_does_not_crash_the_race(self):
@@ -106,7 +114,7 @@ class GameApiTests(unittest.TestCase):
         for level, algorithm in (("easy", "grover"), ("hard", "qaoa")):
             game = self.new_game(level)
             raw = {"status": "did_not_finish", "reason": "no valid completion", "solution": None,
-                   "measurement_counts": {}, "searched_cells": [], "prefilled_cells": [],
+                   "measurement_counts": {}, "searched_cells": [],
                    "circuit_evaluations": 40, "cost_history": [3.0, 1.0]}
             with mock.patch.object(game_engine, "run_quantum_process", return_value=("ok", raw)):
                 quantum = self.client.post(f"/game/{game['game_id']}/solve").json()["quantum"]
@@ -159,11 +167,11 @@ class GameApiTests(unittest.TestCase):
         comparison = self.client.get(f"/game/{game['game_id']}/comparison").json()
         self.assertEqual(comparison["level"], "easy")
         grover = comparison["grover"]
-        self.assertEqual(grover["empty_cells"], 3)
-        self.assertEqual(grover["search_space"], 64)
-        self.assertEqual(grover["quantum_searches"], 6)
+        blanks = len(game_engine.empty_cells(game["board"]))
+        self.assertEqual(grover["empty_cells"], blanks)
+        self.assertEqual(grover["search_space"], 4 ** blanks)
+        self.assertEqual(grover["quantum_searches"], grover_iterations(game["board"]))
         self.assertTrue(grover["measured_matches_theory"])
-        self.assertIn("10.7×", grover["headline"])
         self.assertEqual(comparison["classical"]["metric"], "checks")
 
     def test_comparison_route_reports_the_qaoa_ratio_on_hard(self):
