@@ -40,7 +40,6 @@ from time import perf_counter
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import DiagonalGate
-from scipy.optimize import minimize
 
 try:                                     # imported as a package (backend)
     from . import sudoku_utils
@@ -52,7 +51,7 @@ except ImportError:                      # run as a flat script (quantum/)
 DEFAULT_MAX_CELLS   = 4    # at most 4 cells in the sub-problem
 DEFAULT_QUBIT_BUDGET = 20  # cap on total one-hot qubits
 DEFAULT_P          = 2     # QAOA depth (p=2 was the reliable choice)
-DEFAULT_MAXITER    = 120   # COBYLA iterations per restart
+DEFAULT_MAXITER    = 120   # SPSA iterations per restart
 DEFAULT_RESTARTS   = 2
 DEFAULT_SHOTS      = 1024  # measurements per QAOA step
 STEP_QUBIT_BUDGET  = 12    # cap on one-hot qubits per iterative step
@@ -63,13 +62,13 @@ DEFAULT_COMMIT     = 'consensus'  # see choose_commit
 
 # ── Live-race effort ─────────────────────────────────────────────────────────
 # The game runs QAOA on a classical simulator. Iterative QAOA runs one QAOA
-# per sub-problem (~25-55 per board), so the race uses p=1 and 60 COBYLA
-# iterations per restart. It needs 3 restarts: from a random start, COBYLA at
-# p=1 often settles at beta≈pi/2, where the Rx mixer pushes the state out of
-# the one-hot subspace and no measured sample is feasible; another restart
-# usually finds beta≈0. This is a simulator-effort choice, NOT a quantum
-# speedup. The deeper p=2 configuration (DEFAULT_*) is kept for the research
-# experiments.
+# per sub-problem (~25-55 per board), so the race uses p=1 and 60 SPSA
+# iterations per restart. It needs 3 restarts: from a random start, the
+# optimizer at p=1 often settles at beta≈pi/2, where the Rx mixer pushes the
+# state out of the one-hot subspace and no measured sample is feasible; another
+# restart usually finds beta≈0. This is a simulator-effort choice, NOT a
+# quantum speedup. The deeper p=2 configuration (DEFAULT_*) is kept for the
+# research experiments.
 RACE_P        = 1
 RACE_MAXITER  = 60
 RACE_RESTARTS = 3
@@ -82,7 +81,7 @@ RACE_RESTARTS = 3
 # ~1 ms at 12 qubits). Strict commit (whole most-frequent feasible sample),
 # greedy selection, budget 14: 5/8. Today's single row/col/box selection used
 # iteratively: 0/5. A miss is reported as did_not_finish, never as a wrong board.
-# Most wall time is scipy's pure-Python COBYLA, not the statevector.
+# SPSA keeps the update loop in NumPy, so no pure-Python optimizer overhead.
 
 
 # ── Sub-problem selection ─────────────────────────────────────────────────────
@@ -318,21 +317,40 @@ def probabilities(cost, n_qubits, gammas, betas, initial):
 
 
 # ── Optimizer ─────────────────────────────────────────────────────────────────
+# SPSA (Simultaneous Perturbation Stochastic Approximation) replaces COBYLA.
+# COBYLA fits a local linear model from one function value per evaluation and
+# is slow in pure Python; SPSA is the standard gradient-free optimizer for
+# QAOA: it perturbs all 2p angles at once with random ±1 signs and estimates
+# the gradient from just two circuit evaluations per iteration. That fixed
+# cost per step and tolerance to noisy objectives are why SPSA is used here
+# instead of COBYLA. It is implemented with NumPy rather than
+# qiskit-algorithms, which is not a project dependency.
+SPSA_A = 0.5        # step-size numerator in the decaying schedule
+SPSA_C = 0.2        # perturbation-size numerator in the decaying schedule
+SPSA_ALPHA = 0.602  # step-size decay exponent (Spall's standard value)
+SPSA_GAMMA = 0.101  # perturbation decay exponent (Spall's standard value)
 
 def optimize(cost, n_qubits, initial, p, maxiter, restarts, seed):
     """
-    Run COBYLA with `restarts` random starts; keep the run whose final
+    Run SPSA with `restarts` random starts; keep the run whose final
     distribution puts the most probability on feasible states.
+
+    Each iteration perturbs the 2p angles by ±c_k with random signs, estimates
+    the gradient from the two objective values, and steps by a_k. Both a_k and
+    c_k decay with the standard Spall schedules.
 
     Returns (probabilities, evaluations, cost_history, params) where params
     is the concatenated [gammas, betas] of the best run.
     """
     feasible = cost <= cost.min() + 1e-6
+    # Divide the gradient by the cost span so the step-size constants work on
+    # a normalized objective no matter which Hamiltonian is being minimized.
+    cost_scale = max(float(cost.max() - cost.min()), 1e-9)
     best = None
     total_evals = 0
     for restart in range(max(1, restarts)):
         rng = np.random.default_rng(None if seed is None else seed + restart)
-        x0 = np.concatenate([
+        x = np.concatenate([
             rng.uniform(0.0, np.pi, p),         # gammas
             rng.uniform(0.0, np.pi / 2, p),     # betas
         ])
@@ -344,16 +362,21 @@ def optimize(cost, n_qubits, initial, p, maxiter, restarts, seed):
             history.append(value)
             return value
 
-        result = minimize(
-            objective, x0, method='COBYLA',
-            options={'maxiter': maxiter, 'rhobeg': 0.5, 'tol': 1e-3},
-        )
+        A = 0.1 * maxiter                       # stabilizes the early steps
+        for k in range(1, max(1, maxiter) + 1):
+            c_k = SPSA_C / (k ** SPSA_GAMMA)
+            a_k = SPSA_A / ((k + A) ** SPSA_ALPHA)
+            delta = rng.choice([-1.0, 1.0], size=2 * p)
+            f_plus = objective(x + c_k * delta)
+            f_minus = objective(x - c_k * delta)
+            gradient = (f_plus - f_minus) / (2.0 * c_k * cost_scale) * delta
+            x = x - a_k * gradient
         total_evals += len(history)
 
-        probs = probabilities(cost, n_qubits, result.x[:p], result.x[p:], initial)
+        probs = probabilities(cost, n_qubits, x[:p], x[p:], initial)
         score = float(probs[feasible].sum())
         if best is None or score > best[0]:
-            best = (score, probs, result.x, history)
+            best = (score, probs, x, history)
 
     _, probs, params, history = best
     return probs, total_evals, history, params

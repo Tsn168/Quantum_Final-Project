@@ -13,7 +13,7 @@
 #
 # QAOA (Hard, 9×9 sub-problems, several generated puzzles)
 #   quality = approximation ratio, P(feasible), P(the true sub-assignment)
-#   cost    = circuit evaluations COBYLA needed
+#   cost    = circuit evaluations SPSA needed
 #
 # The Grover circuit is sampled (it is a real search circuit). The QAOA
 # circuit is checked two ways: the exact distribution `optimize` produced

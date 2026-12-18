@@ -19,8 +19,9 @@ python -m venv .venv
 .venv/bin/pip install -r quantum/requirements.txt
 ```
 
-`quantum/requirements.txt` pins Qiskit, Aer, Mitiq, NumPy and SciPy. SciPy is
-only there for COBYLA in `qaoa.optimize`.
+`quantum/requirements.txt` pins Qiskit, Aer, Mitiq, NumPy and SciPy. The QAOA
+optimizer is NumPy SPSA; SciPy remains pinned as a scientific dependency for
+the experiment stack.
 
 ---
 
@@ -74,7 +75,7 @@ circuit for the same statistical reason.
 
 `qaoa.select_sub_problem` picks a row/column/box with 2–4 empty cells. The
 cost Hamiltonian (`quantum/qaoa_hamiltonian.py`) scores every basis state in
-the one-hot encoding, and `optimize` fits COBYLA angles to it. The experiments
+the one-hot encoding, and `optimize` fits SPSA angles to it. The experiments
 reconstruct the *same* ansatz as gates (`qaoa.build_ansatz_decomposed`) and
 sample it; the sampled distribution matches the optimizer's exact one to
 ~0.002, which is the check that the circuit implements the objective that was

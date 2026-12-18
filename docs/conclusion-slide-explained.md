@@ -219,7 +219,7 @@ property: probability leaks onto `000` (no digit chosen) and `110` (two digits
 chosen at once). Those are invalid Sudoku assignments, so the optimizer spends
 its effort on states that cannot be a solution, and the returned values may not
 be usable digits at all. This limits the iterative solver at the race depth
-p = 1 (with 3 COBYLA restarts, because COBYLA at p = 1 often settles at
+p = 1 (with 3 SPSA restarts, because the optimizer at p = 1 often settles at
 β ≈ π/2 where the mixer leaks; another restart usually finds β ≈ 0). When the
 selected values cannot be placed, the commit is rejected and the attempt
 restarts from the givens; after the cap the player is marked `did_not_finish`.

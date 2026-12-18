@@ -15,7 +15,7 @@
 #   several puzzles and report means, because one instance's feasible mass
 #   is a noisy estimate of what QAOA does in general.
 #
-#   Effort: the game solver optimizes with 120 COBYLA iterations and 2
+#   Effort: the game solver optimizes with 120 SPSA iterations and 2
 #   restarts so it answers inside the race's time budget. The experiments
 #   are not under that budget, so they use `EXPERIMENT_EFFORT` (400
 #   iterations, restsarts 4) and report the difference — a stronger

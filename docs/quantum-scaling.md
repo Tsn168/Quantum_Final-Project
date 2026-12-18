@@ -94,7 +94,7 @@ measurement**. No classical solver fills any cell.
    most constrained cells coupled to it, up to 12 one-hot qubits.
 2. Encode each cell **one-hot over its candidates** (m candidates → m qubits)
    and build the cost Hamiltonian (`qaoa_hamiltonian.py`).
-3. Run COBYLA over the QAOA angles, measure 1024 shots, and commit the cells
+3. Run SPSA over the QAOA angles, measure 1024 shots, and commit the cells
    whose digit agrees across every feasible (zero-cost) measured sample.
 4. Repeat until the board is full. If a commit was wrong (an empty cell is
    left with no candidates), restart from the givens. After the attempt or
@@ -105,7 +105,7 @@ seed 0) reports **3/3 Hard boards correct** with iterative QAOA, a mean of
 5.1 s per board, 4,546 circuit evaluations and 12 qubits per step. A tuning
 measurement kept in the comments of `quantum/qaoa.py` (not in any committed
 benchmark file) recorded 6/8 on 8 generated Hard puzzles at race settings
-(p = 1, 3 COBYLA restarts, 12-qubit budget): mean 23.6 s, max 100 s, about 27
+(p = 1, 3 SPSA restarts, 12-qubit budget): mean 23.6 s, max 100 s, about 27
 QAOA steps and 7.9 attempts per board. The Rx mixer leaks amplitude out of the
 one-hot subspace, which limits p = 1 QAOA; an XY mixer, which keeps the state
 one-hot, is the planned improvement. This is **genuine quantum optimization

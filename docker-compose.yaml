@@ -37,7 +37,7 @@ services:
     deploy:
       resources:
         limits:
-          # 32-qubit MPS Grover plus COBYLA's repeated statevector evaluations.
+          # 32-qubit MPS Grover plus QAOA's repeated statevector evaluations.
           # Comfortably under 1 GiB in local runs; the cap keeps one runaway
           # circuit from starving the host.
           memory: 2G

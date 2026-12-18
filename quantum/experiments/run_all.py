@@ -75,7 +75,7 @@ def build_markdown(report: dict) -> str:
         f"{grover_ideal['oracle_calls']} oracle call (√N). "
         f"P(correct board) = **{grover_ideal['p_correct']:.3f}**.",
         "",
-        "**QAOA (Hard 9×9 sub-problems).** Circuit evaluations COBYLA needed and the",
+        "**QAOA (Hard 9×9 sub-problems).** Circuit evaluations SPSA needed and the",
         "quality of the distribution it produced:",
         "",
         "| instance | qubits | depth | evaluations | approx. ratio | P(feasible) | P(true answer) |",

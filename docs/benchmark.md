@@ -35,7 +35,7 @@ python -m unittest benchmarks.tests.test_benchmarks
 | --- | --- | --- | --- |
 | Correctness | board equals the generator's unique solution | decoded board equals it | completed board equals it |
 | Search cost | rule checks | oracle calls | circuit evaluations |
-| Time | solver wall clock | Aer wall clock | Aer + COBYLA wall clock |
+| Time | solver wall clock | Aer wall clock | Aer + SPSA wall clock |
 
 **The human player is simulated.** There is no automated human solver, so the
 harness stands in with `simulate_human`: it assumes a typing pace of

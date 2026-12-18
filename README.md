@@ -46,7 +46,7 @@ Grover's algorithm is a **quantum search** technique. It finds the correct answe
 QAOA is a **quantum optimization** technique. It encodes the puzzle as a combinatorial optimization problem, builds a cost Hamiltonian that penalizes constraint violations, and uses a parameterized quantum circuit to find the minimum-cost solution.
 
 - **Iterative QAOA fills the whole board** — no classical solver fills any cell. Each step takes a small group of empty cells (at most 12 one-hot qubits), runs QAOA on it, and commits the digits that every valid measured sample agrees on. Then it moves to the next group until the board is full.
-- A COBYLA variational optimizer tunes the circuit angles to minimize violations at each step
+- An SPSA variational optimizer tunes the circuit angles to minimize violations at each step
 - If a committed digit turns out wrong (some empty cell has no digit left), the board restarts from the givens. After the attempt or time cap, the player honestly reports `did_not_finish`, never a wrong board.
 - **Qubit count:** ≤ 12 qubits per step (one-hot over each cell's candidates), about 27 steps per board — simulated on a NumPy statevector
 - **Measured (committed benchmark, 3 Hard puzzles, seed 0):** 3/3 boards solved with iterative QAOA, mean 5.1 s, mean 4,546 circuit evaluations, 12 qubits per step. The transverse-field (Rx) mixer leaks amplitude out of valid one-hot states, which limits QAOA at p = 1. The XY mixer is the planned fix. (The "6 of 8" figure in `quantum/qaoa.py` comments is a tuning measurement, not a committed benchmark.)
@@ -121,7 +121,7 @@ All three appear side by side on the results screen, keeping the game both enter
 | Classical Player   | Python ML solver (constraint-propagation-guided model) |
 | Quantum Circuit    | Qiskit                                                 |
 | Quantum Simulation | Qiskit Aer                                             |
-| QAOA Optimizer     | COBYLA (via Qiskit)                                    |
+| QAOA Optimizer     | SPSA (NumPy implementation)                            |
 | Noisy Simulation   | FakeKolkata                                            |
 | Error Mitigation   | Mitiq                                                  |
 | Version Control    | GitHub                                                 |
@@ -185,7 +185,7 @@ Each member owns one primary module **and** one quantum coding task — everyone
 **QAOA — Hard 9 × 9 (ansatz + optimizer)**
 
 - [x] Build the QAOA ansatz circuit (`quantum/qaoa.py`) — parameterized Rz/Rx layers, start at depth p = 1
-- [x] Run COBYLA to minimize the cost function; tune to p = 2 if needed
+- [x] Run SPSA to minimize the cost function; tune to p = 2 if needed
 - [x] Decode the lowest-cost bitstring back into Sudoku digit assignments
 - [x] Return: `{ solution, circuit_evaluations, qubits, circuit_depth, approximation_ratio }`
 - [x] Document clearly why full-board Grover is infeasible for 9 × 9

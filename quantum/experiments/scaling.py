@@ -108,7 +108,7 @@ def encoding_rows() -> list[dict]:
 
 
 def qaoa_rows(count: int = 3) -> list[dict]:
-    """Measured QAOA sub-problem qubits and COBYLA evaluations, per board size."""
+    """Measured QAOA sub-problem qubits and SPSA evaluations, per board size."""
     rows = []
     for size in BOARDS:
         instances = qaoa_suite(count) if size == 9 else [
