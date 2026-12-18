@@ -10,8 +10,8 @@
   "rows": [
     {
       "empty_cells": 1,
-      "qubits": 44,
-      "circuit_depth": 201,
+      "qubits": 4,
+      "circuit_depth": 24,
       "search_space": 4,
       "oracle_calls": 1,
       "shots": 1024,
@@ -24,37 +24,37 @@
       ],
       "ideal": {
         "p_correct": 1.0,
-        "top_bitstring": "01100011001101101000110111011000",
+        "top_bitstring": "10",
         "top_board_correct": true,
         "top_share": 1.0,
         "distinct_outcomes": 1
       },
       "noisy": {
-        "p_correct": 0.1572265625,
-        "top_bitstring": "01100011001101101000110111011000",
+        "p_correct": 0.7119140625,
+        "top_bitstring": "10",
         "top_board_correct": true,
-        "top_share": 0.1572265625,
-        "distinct_outcomes": 235
+        "top_share": 0.7119140625,
+        "distinct_outcomes": 4
       },
-      "mitigated": 0.18904275309600677,
-      "recovery": 0.03775177192388288,
+      "mitigated": 0.8113207560963251,
+      "recovery": 0.34505916692419303,
       "depth_by_scale": [
-        200,
-        600,
-        1000
+        23,
+        69,
+        115
       ],
-      "ideal_seconds": 0.04,
-      "noisy_seconds": 8.18,
+      "ideal_seconds": 0.15,
+      "noisy_seconds": 0.37,
       "zne_values": [
-        0.1396484375,
-        0.0908203125,
-        0.0478515625
+        0.7138671875,
+        0.4580078125,
+        0.3681640625
       ]
     },
     {
       "empty_cells": 2,
-      "qubits": 51,
-      "circuit_depth": 1188,
+      "qubits": 7,
+      "circuit_depth": 69,
       "search_space": 16,
       "oracle_calls": 3,
       "shots": 1024,
@@ -70,22 +70,38 @@
         ]
       ],
       "ideal": {
-        "p_correct": 0.9638671875,
-        "top_bitstring": "01100011001101101000110111011000",
+        "p_correct": 0.9619140625,
+        "top_bitstring": "0010",
         "top_board_correct": true,
-        "top_share": 0.9638671875,
-        "distinct_outcomes": 15
+        "top_share": 0.9619140625,
+        "distinct_outcomes": 16
       },
-      "noisy": null,
-      "mitigated": null,
-      "recovery": null,
-      "depth_by_scale": null,
-      "ideal_seconds": 0.23
+      "noisy": {
+        "p_correct": 0.1396484375,
+        "top_bitstring": "0010",
+        "top_board_correct": true,
+        "top_share": 0.1396484375,
+        "distinct_outcomes": 16
+      },
+      "mitigated": 0.14059536438181605,
+      "recovery": 0.0011516070391682145,
+      "depth_by_scale": [
+        144,
+        810,
+        1476
+      ],
+      "ideal_seconds": 0.1,
+      "noisy_seconds": 3.26,
+      "zne_values": [
+        0.126953125,
+        0.0615234375,
+        0.0556640625
+      ]
     },
     {
       "empty_cells": 3,
-      "qubits": 58,
-      "circuit_depth": 3549,
+      "qubits": 10,
+      "circuit_depth": 146,
       "search_space": 64,
       "oracle_calls": 6,
       "shots": 1024,
@@ -105,24 +121,158 @@
         ]
       ],
       "ideal": {
-        "p_correct": 0.99609375,
-        "top_bitstring": "01100011001101101000110111011000",
+        "p_correct": 0.9990234375,
+        "top_bitstring": "100010",
         "top_board_correct": true,
-        "top_share": 0.99609375,
-        "distinct_outcomes": 4
+        "top_share": 0.9990234375,
+        "distinct_outcomes": 2
+      },
+      "noisy": {
+        "p_correct": 0.0185546875,
+        "top_bitstring": "000111",
+        "top_board_correct": false,
+        "top_share": 0.025390625,
+        "distinct_outcomes": 64
+      },
+      "mitigated": null,
+      "recovery": null,
+      "depth_by_scale": null,
+      "ideal_seconds": 0.21,
+      "noisy_seconds": 19.34
+    },
+    {
+      "empty_cells": 4,
+      "qubits": 13,
+      "circuit_depth": 290,
+      "search_space": 256,
+      "oracle_calls": 12,
+      "shots": 1024,
+      "above_cap": false,
+      "blanks": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "ideal": {
+        "p_correct": 1.0,
+        "top_bitstring": "01100010",
+        "top_board_correct": true,
+        "top_share": 1.0,
+        "distinct_outcomes": 1
       },
       "noisy": null,
       "mitigated": null,
       "recovery": null,
       "depth_by_scale": null,
-      "ideal_seconds": 0.84
+      "ideal_seconds": 0.66
     },
     {
-      "empty_cells": 4,
-      "qubits": 65,
-      "circuit_depth": 9447,
-      "search_space": 256,
-      "oracle_calls": 12,
+      "empty_cells": 6,
+      "qubits": 24,
+      "circuit_depth": 2953,
+      "search_space": 4096,
+      "oracle_calls": 50,
+      "shots": 1024,
+      "above_cap": false,
+      "blanks": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "ideal": null,
+      "noisy": null,
+      "mitigated": null,
+      "recovery": null,
+      "depth_by_scale": null
+    },
+    {
+      "empty_cells": 8,
+      "qubits": 39,
+      "circuit_depth": 21912,
+      "search_space": 65536,
+      "oracle_calls": 201,
+      "shots": 1024,
+      "above_cap": false,
+      "blanks": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "ideal": null,
+      "noisy": null,
+      "mitigated": null,
+      "recovery": null,
+      "depth_by_scale": null
+    },
+    {
+      "empty_cells": 12,
+      "qubits": 69,
+      "circuit_depth": 517779,
+      "search_space": 16777216,
+      "oracle_calls": 3216,
       "shots": 1024,
       "above_cap": true,
       "blanks": [
@@ -141,6 +291,38 @@
         [
           3,
           3
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
         ]
       ],
       "ideal": null,

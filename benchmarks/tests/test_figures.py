@@ -110,13 +110,21 @@ class MeasuredDataShapeTests(unittest.TestCase):
                 self.assertIsNone(row["ideal"])
                 self.assertIsNone(row["noisy"])
                 self.assertIsNone(row["mitigated"])
-            else:
+            elif row["ideal"] is not None:
                 self.assertIsInstance(row["ideal"]["p_correct"], float)
+            elif row["noisy"] is not None:
+                # A noisy run needs an ideal one beside it to measure the gap.
+                self.assertIsNotNone(row["ideal"])
             if row["noisy"] is not None:
                 self.assertIsInstance(row["noisy"]["p_correct"], float)
+            if row["mitigated"] is not None:
                 self.assertIsInstance(row["mitigated"], float)
                 self.assertIsInstance(row["recovery"], float)
                 self.assertEqual(len(row["depth_by_scale"]), len(self.sweep["scale_factors"]))
+            else:
+                # ZNE can stop before noisy sampling does (the folded circuits
+                # are deeper); it must not leave a recovery without a value.
+                self.assertIsNone(row["recovery"])
 
 
 @unittest.skipIf(figures is None, "matplotlib is not installed")
@@ -145,9 +153,8 @@ class FigureRenderTests(unittest.TestCase):
         self.assertTrue(_is_png(path), f"{path} is not a non-empty PNG")
 
     def test_wall_figure_writes_a_png_with_unmeasured_rows_present(self):
-        # The committed sweep has k = 2, 3 with no noisy run and k = 4 above
-        # the cap; the figure must draw it rather than fail on the missing
-        # points.
+        # The committed sweep has noisy-only rows (no ZNE) and rows above the
+        # cap; the figure must draw it rather than fail on the missing points.
         self.assertTrue(any(row["noisy"] is None for row in self.sweep["rows"]))
         self.assertTrue(any(row["above_cap"] for row in self.sweep["rows"]))
         path = self._out("wall.png")

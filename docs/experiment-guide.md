@@ -130,31 +130,37 @@ every sub-problem it builds:
 ## The size sweep — where the qubit wall is
 
 `experiments/grover_sweep.py` builds one Grover circuit per number of searched
-empty cells, k = 1..4, at the same blank positions as the report's qubit table
-so the two cannot drift apart. It is separate from `run_all.py`; run it alone
-from the `quantum/` directory:
+empty cells at fixed blank positions. Under the full-board encoding (two data
+qubits per empty cell plus the oracle's ancillas and one phase qubit) a
+circuit costs `2k + ancillas + 1` qubits; the sweep runs k = 1, 2, 3, 4, 6, 8
+and 12. It is separate from `run_all.py`; run it alone from the `quantum/`
+directory:
 
 ```bash
 ../.venv/bin/python -m experiments.grover_sweep   # writes docs/figures/grover-sweep.json
 ```
 
-Building every circuit is cheap and gives the qubit count and depth, which is
-the point: the wall is a qubit count, not a runtime. Simulation is limited to
-what finishes — ideal sampling for k = 1..3, and a noisy FakeKolkata run with
-Mitiq ZNE for k = 1 only.
+Building every circuit gives the qubit count and depth, which is the point:
+the wall is a qubit count, not a runtime. Simulation is limited to what
+finishes on a laptop — ideal sampling for k = 1..4, a noisy FakeKolkata run
+for k = 1..3, and Mitiq ZNE (folded circuits) for k = 1..2.
 
 | k | qubits | depth | oracle calls | ideal P(correct) | noisy | ZNE |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 44 | 201 | 1 | 1.000 | 0.157 | 0.189 (4% of the gap) |
-| 2 | 51 | 1,188 | 3 | 0.964 | not run | not run |
-| 3 | 58 | 3,549 | 6 | 0.996 | not run | not run |
-| 4 | 65 | 9,447 | 12 | not simulated | not simulated | not simulated |
+| 1 | 4 | 24 | 1 | 1.000 | 0.712 | 0.811 (35% of the gap) |
+| 2 | 7 | 69 | 3 | 0.962 | 0.140 | 0.141 (0% of the gap) |
+| 3 | 10 | 146 | 6 | 0.999 | 0.019 | not run |
+| 4 | 13 | 290 | 12 | 1.000 | not run | not run |
+| 6 | 24 | 2,953 | 50 | built, not simulated | built, not simulated | built, not simulated |
+| 8 | 39 | 21,912 | 201 | built, not simulated | built, not simulated | built, not simulated |
+| 12 | 69 | 517,779 | 3,216 | above the cap | above the cap | above the cap |
 
-The k = 2 and k = 3 noisy points were not run: noisy sampling of a 51-qubit,
-1,188-deep circuit does not finish on a laptop in useful time, and that absence
-is itself part of the result. The figure leaves those points out rather than
-interpolating them. k = 4 is above Aer's 63-qubit cap — the circuit is built,
-which is what proves the cap is crossed, but it is not simulated.
+Noisy sampling stops at k = 3 (about 20 s for that point): at k = 4 the noisy
+run takes about a minute, and the folded k = 3 circuits of ZNE take minutes,
+so ZNE stops one size earlier. k = 12 is the first size above Aer's 63-qubit
+cap (69 qubits) — the circuit is built and counted, which is what proves the
+cap is crossed, but it is not simulated. Points that were not run are absent
+from the figure rather than interpolated.
 
 `benchmarks/figures.py` draws `docs/figures/qubit-wall.png` from this JSON.
 

@@ -5,9 +5,9 @@
 # the scaling figure all talk about the same circuits and the same metrics.
 #
 # Grover (Easy): a 4×4 puzzle with ONE empty cell. The search space is 4^1,
-#   one Grover iteration, and the circuit is 44 qubits deep 202 — shallow
+#   one Grover iteration, and the circuit is 4 qubits deep 24 — shallow
 #   enough that FakeKolkata noise degrades the answer measurably instead of
-#   erasing it. The 2-blank circuit is depth ~1100; noise flattens it to a
+#   erasing it. The 2-blank circuit is depth 69; noise flattens it to a
 #   uniform distribution, where "degradation" and "recovery" mean nothing.
 #
 # QAOA (Hard): generated 9×9 puzzles from Nike's generator, each reduced to

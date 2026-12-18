@@ -48,13 +48,22 @@ def grover_circuit():
     }
 
 
-def grover_quality(counts: dict) -> dict:
+def grover_quality(counts: dict, board=None) -> dict:
+    """
+    P(the measured bitstring decodes to a valid completion of `board`).
+
+    `board` defaults to the fixed Easy puzzle, which is what the ideal and
+    noisy experiments run. The size sweep builds its own boards with a
+    different blank placement, and decoding those against the wrong board
+    marks every shot wrong, so it passes its board in.
+    """
+    board = GROVER_PUZZLE if board is None else board
     total = sum(counts.values())
     correct_shots = sum(
         shots for bits, shots in counts.items()
-        if decode_blanks(GROVER_PUZZLE, bits) == GROVER_SOLUTION)
+        if decode_blanks(board, bits) == GROVER_SOLUTION)
     bitstring, _ = top_state(counts)
-    decoded = decode_blanks(GROVER_PUZZLE, bitstring) if bitstring else None
+    decoded = decode_blanks(board, bitstring) if bitstring else None
     return {
         "p_correct": correct_shots / total if total else 0.0,
         "top_bitstring": bitstring,

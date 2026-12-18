@@ -148,7 +148,10 @@ def race_figure(report: dict, path: str) -> None:
         ax.text(column, -0.62, f"{solved} / {len(runs)}", ha="center", fontsize=7.4,
                 color=colour, fontweight="bold")
 
-    # C. Search cost, each solver in its own unit.
+    # C. Search cost, each solver in its own unit. Log axis: QAOA's circuit
+    # evaluations on Hard are thousands while Grover's oracle calls on Easy
+    # are single digits, so a linear axis would flatten the Easy bars to
+    # nothing. Both units are counts, so the axis is shared and labelled.
     ax = axes[2]
     for offset, (player, colour, _) in enumerate(
             (("classical", CLASSICAL, "check"), ("quantum", QUANTUM, "call"))):
@@ -156,20 +159,18 @@ def race_figure(report: dict, path: str) -> None:
                   for run in runs]
         ax.bar([i + (offset - 0.5) * 0.34 for i in range(len(runs))], values,
                width=0.34, color=colour, edgecolor="white", linewidth=0.5, zorder=3)
+    ax.set_yscale("log")
     ax.set_xticks(range(len(runs)))
     ax.set_xticklabels(labels)
     ax.set_xlabel("race")
-    ax.set_ylabel("searches to answer")
-    ax.set_ylim(0, 215)
+    ax.set_ylabel("searches to answer (log)")
+    ax.set_ylim(0.8, 6e4)
     ax.set_title("C. Search cost", loc="left")
     ax.grid(axis="x", visible=False)
-    for i, run in enumerate(runs):
-        cost = run["comparison"].get("grover") or run["comparison"].get("qaoa") or {}
-        if cost.get("speedup"):
-            ax.text((easy - 1) / 2, 168,
-                    f"Grover needs {cost['speedup']:.1f}\u00d7\nfewer searches\nthan brute force",
-                    ha="center", va="center", fontsize=6.4, color=QUANTUM,
-                    linespacing=1.35)
+    ax.text(easy / 2 - 0.55, 2.5e4, "Easy", fontsize=7, color=MUTED, ha="center")
+    if len(runs) > easy:
+        ax.text(easy + (len(runs) - easy) / 2 - 0.55, 2.5e4, "Hard",
+                fontsize=7, color=MUTED, ha="center")
 
     fig.legend([Line2D([], [], marker="^", ls="none", ms=5.0, mfc="white", mec=HUMAN,
                        mew=1.2),
@@ -195,6 +196,7 @@ def wall_figure(sweep: dict, path: str) -> None:
     measured = [row for row in rows if row["noisy"] is not None]
     ideal = [row for row in rows if row["ideal"] is not None]
     last = ideal[-1]["empty_cells"]
+    top = max(row["qubits"] for row in rows) * 1.16
 
     fig, axes = plt.subplots(1, 2, figsize=(6.9, 2.85))
     fig.subplots_adjust(wspace=0.30, bottom=0.24)
@@ -202,28 +204,37 @@ def wall_figure(sweep: dict, path: str) -> None:
     # A. Qubits per circuit against the simulator cap: a linear axis, because
     # the point is which side of one line each circuit falls on.
     ax = axes[0]
-    ax.axhspan(cap, 72, color=HUMAN, alpha=0.07, linewidth=0)
+    ax.axhspan(cap, top, color=HUMAN, alpha=0.07, linewidth=0)
     ax.plot([row["empty_cells"] for row in ok], [row["qubits"] for row in ok],
             marker="o", ms=6, color=QUANTUM, lw=1.8, zorder=4)
     for row in over:
         ax.plot([row["empty_cells"]], [row["qubits"]], ls="none", marker="o",
                 ms=6.4, mfc="white", mec=QUANTUM, mew=1.6, zorder=5)
     ax.axhline(cap, color=HUMAN, lw=1.0, ls=(0, (4, 2)))
-    ax.text(0.76, cap + 0.8, f"simulator cap, {cap} qubits", fontsize=6.8, color=HUMAN)
-    ax.text(4.30, 70.2, "cannot run", fontsize=6.8, color=HUMAN, style="italic",
-            ha="right")
+    ax.text(min(k) - 0.25, cap + top * 0.015, f"simulator cap, {cap} qubits",
+            fontsize=6.8, color=HUMAN)
+    ax.text(max(k) - 0.1, top * 0.985, "cannot run", fontsize=6.8, color=HUMAN,
+            style="italic", ha="right", va="top")
     for row in rows:
         below = row["qubits"] < cap
-        ax.annotate(f"{row['qubits']}q", (row["empty_cells"], row["qubits"]),
-                    xytext=(0, 8 if below else -9), textcoords="offset points",
-                    ha="center", va="bottom" if below else "top", fontsize=6.9,
-                    color=QUANTUM, fontweight="bold")
-        ax.annotate(f"depth {row['circuit_depth']:,}",
-                    (row["empty_cells"], row["qubits"]),
-                    xytext=(0, -8 if below else -20), textcoords="offset points",
-                    ha="center", va="top", fontsize=6.2, color=MUTED)
-    ax.set_xlim(0.72, 4.35)
-    ax.set_ylim(36, 72)
+        if row in over:
+            # Left of the marker, so the label stays clear of the cap line.
+            ax.annotate(f"{row['qubits']}q", (row["empty_cells"], row["qubits"]),
+                        xytext=(-10, 0), textcoords="offset points",
+                        ha="right", va="center", fontsize=6.9,
+                        color=QUANTUM, fontweight="bold")
+        else:
+            ax.annotate(f"{row['qubits']}q", (row["empty_cells"], row["qubits"]),
+                        xytext=(0, 8), textcoords="offset points",
+                        ha="center", va="bottom", fontsize=6.9,
+                        color=QUANTUM, fontweight="bold")
+        if len(rows) <= 6:
+            ax.annotate(f"depth {row['circuit_depth']:,}",
+                        (row["empty_cells"], row["qubits"]),
+                        xytext=(0, -8 if below else -20), textcoords="offset points",
+                        ha="center", va="top", fontsize=6.2, color=MUTED)
+    ax.set_xlim(min(k) - 0.5, max(k) + 0.5)
+    ax.set_ylim(0, top)
     ax.set_xticks(k)
     ax.set_xlabel("empty cells Grover searches (k)")
     ax.set_ylabel("qubits, data + oracle ancilla")
@@ -241,26 +252,37 @@ def wall_figure(sweep: dict, path: str) -> None:
                     xytext=(0, 7), textcoords="offset points", ha="center",
                     fontsize=6.9, color=CLASSICAL)
     if measured:
+        # Every noisy point that was sampled: the degradation grows with k.
+        ax.plot([row["empty_cells"] for row in measured],
+                [row["noisy"]["p_correct"] for row in measured],
+                marker="o", ms=5.6, color=HUMAN, lw=1.2, ls=(0, (2, 2)), zorder=5)
+        for row in measured:
+            ax.vlines(row["empty_cells"], row["noisy"]["p_correct"],
+                      row["ideal"]["p_correct"], color=HUMAN, lw=0.9,
+                      ls=(0, (2, 2)))
+            p = row["noisy"]["p_correct"]
+            if p > 0.08:
+                ax.annotate(f"{p:.2f}", (row["empty_cells"], p),
+                            xytext=(-9, 0), textcoords="offset points",
+                            ha="right", va="center", fontsize=6.9, color=HUMAN)
+            else:
+                ax.annotate(f"{p:.2f}", (row["empty_cells"], p),
+                            xytext=(0, 8), textcoords="offset points",
+                            ha="center", va="bottom", fontsize=6.9, color=HUMAN)
+        for row in measured:
+            if row["mitigated"] is not None:
+                ax.plot([row["empty_cells"]], [row["mitigated"]], marker="D",
+                        ms=5.4, color=QUANTUM, ls="none", zorder=6)
         row = measured[0]
         x = row["empty_cells"]
-        poor, fixed = row["noisy"]["p_correct"], row["mitigated"]
-        ax.vlines(x, poor, row["ideal"]["p_correct"], color=HUMAN, lw=1.0,
-                  ls=(0, (2, 2)))
-        ax.plot([x], [poor], marker="o", ms=6, color=HUMAN, ls="none", zorder=5)
-        ax.plot([x], [fixed], marker="D", ms=5.6, color=QUANTUM, ls="none", zorder=6)
-        ax.annotate(f"{poor:.2f}", (x, poor), xytext=(-9, 0),
-                    textcoords="offset points", ha="right", va="center",
-                    fontsize=6.9, color=HUMAN)
-        ax.annotate(f"{fixed:.2f} after ZNE\n({row['recovery'] * 100:.0f}% of the gap)",
-                    (x, fixed), xytext=(11, 0), textcoords="offset points",
-                    ha="left", va="center", fontsize=6.5, color=QUANTUM,
-                    linespacing=1.25)
-        ax.text(x + 0.60, (poor + row["ideal"]["p_correct"]) / 2,
-                f"{(1 - poor) * 100:.0f} points\nlost to noise", fontsize=6.4,
-                color=HUMAN, ha="left", va="center", linespacing=1.25)
-    ax.axvspan(last + 0.45, 4.35, color=MUTED, alpha=0.07, linewidth=0)
+        fixed = row["mitigated"]
+        if fixed is not None:
+            ax.annotate(f"{fixed:.2f} after ZNE ({row['recovery'] * 100:.0f}% of the gap)",
+                        (x, fixed), xytext=(10, 8), textcoords="offset points",
+                        ha="left", va="bottom", fontsize=6.5, color=QUANTUM)
+    ax.axvspan(last + 0.45, max(k) + 0.35, color=MUTED, alpha=0.07, linewidth=0)
     ax.text(last + 0.62, 0.55, "not measured", fontsize=6.5, color=MUTED, va="center")
-    ax.set_xlim(0.72, 4.35)
+    ax.set_xlim(min(k) - 0.3, max(k) + 0.35)
     ax.set_ylim(0, 1.12)
     ax.set_xticks(k)
     ax.set_xlabel("empty cells Grover searches (k)")

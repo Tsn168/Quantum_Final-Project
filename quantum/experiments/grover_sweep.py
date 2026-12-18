@@ -2,22 +2,30 @@
 # Owner: Rayu — Quantum Experiments & Benchmarking
 #
 # The qubit wall, measured: one Grover circuit per number of searched empty
-# cells, k = 1..4, at the same blank placements as the report's qubit table so
-# the two cannot drift apart (k = 2 lands on 51 qubits / depth 1,188 and
-# k = 3 on 58 / 3,549 — the values that table prints).
+# cells, at fixed blank placements so the report's qubit table and the sweep
+# cannot drift apart.
+#
+# Under the full-board encoding a circuit costs 2k data qubits plus the
+# oracle's ancilla and one phase qubit, so the sizes measured are:
+#
+#   k = 1..4    4, 7, 10, 13 qubits — cheap enough to simulate
+#   k = 6, 8    24, 39 qubits — built and counted, not simulated
+#   k = 12      69 qubits — the first size past the 63-qubit cap
 #
 # What is measured, and why not more:
 #
 #   build    qubits and depth for every k. Cheap, and it is the whole point of
 #            the figure: the wall is a qubit count, not a runtime.
-#   ideal    P(correct board) on Aer with no noise model, k = 1..3. Fast.
-#   noisy    Aer + the FakeKolkata calibration, k = 1 only. Noisy sampling of a
-#            51-qubit, 1,188-deep circuit does not finish on a laptop in any
-#            useful time, which is itself the result the figure states; it is
-#            recorded as "not run" rather than as a made-up number.
+#   ideal    P(correct board) on Aer with no noise model, k = 1..4. Past that
+#            the circuit is deep enough that even the ideal run does not finish
+#            on a laptop, so the row is built and counted only.
+#   noisy    Aer + the FakeKolkata calibration, k = 1..3. Noisy sampling at
+#            k = 3 takes about 20 s; at k = 4 it takes about a minute, so noisy
+#            stops after k = 3.
 #   zne      Mitiq fold_global at 1/3/5 and exponential extrapolation to scale
-#            0, k = 1 only, for the same reason.
-#   k = 4    the circuit is built and measured (65 qubits) but not simulated:
+#            0, k = 1..2. The folded k = 3 circuits take minutes, so ZNE stops a
+#            size earlier than the plain noisy run.
+#   k = 12   the circuit is built and measured (69 qubits) but not simulated:
 #            above Aer's 63-qubit cap. Building it is what proves the cap is
 #            crossed.
 #
@@ -47,13 +55,26 @@ from .problems import GROVER_SOLUTION
 OUT_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))), "docs", "figures", "grover-sweep.json")
 
-# The blank sequence the report's qubit table uses. Fixed, so a re-run of this
-# script reproduces the table rather than approximating it.
-BLANK_SEQUENCE = [(0, 1), (1, 2), (2, 0), (3, 3)]
+# The blank sequence the sweep uses. Fixed, so a re-run reproduces the table
+# rather than approximating it. It starts with the four cells the report's
+# old qubit table used and continues in reading order, because under the
+# full-board encoding the 63-qubit cap is not reached until twelve blanks.
+BLANK_SEQUENCE = [(0, 1), (1, 2), (2, 0), (3, 3)] + [
+    (row, col) for row in range(4) for col in range(4)
+    if (row, col) not in [(0, 1), (1, 2), (2, 0), (3, 3)]
+]
 
 SCALE_FACTORS = (1.0, 3.0, 5.0)
-NOISY_MAX_K = 1          # above this, noisy sampling does not finish
+# In the full-board encoding a circuit costs 2k data + ancilla + 1 phase:
+# k = 1..4 are 4/7/10/13 qubits, and the 63-qubit cap is crossed at k = 12
+# (69 qubits). Ideal simulation is cheap to k = 4 and stalls at k = 5;
+# noisy sampling at k = 3 takes about 20 s, and the folded ZNE circuits at
+# k = 3 would take minutes, so noisy stops at k = 3 and ZNE at k = 2.
+IDEAL_MAX_K = 4
+NOISY_MAX_K = 3
+ZNE_MAX_K = 2
 AER_QUBIT_CAP = 63       # Aer MPS refuses more data + ancilla qubits
+DEFAULT_K = [1, 2, 3, 4, 6, 8, 12]
 
 
 def board_with_blanks(k: int):
@@ -83,23 +104,32 @@ def run_k(k: int, device, shots: int, seed: int = 11) -> dict:
     if row["above_cap"]:
         return row
 
+    if k > IDEAL_MAX_K:
+        # Built and counted, but not simulated: past k = 4 the circuit is deep
+        # enough that even the ideal simulation does not finish on a laptop.
+        return row
+
     started = time.perf_counter()
     row["ideal"] = grover_quality(noise.counts_of(
-        device, circuit, scale=0.0, shots=shots, seed=seed))
+        device, circuit, scale=0.0, shots=shots, seed=seed),
+        board=board_with_blanks(k))
     row["ideal_seconds"] = round(time.perf_counter() - started, 2)
 
     if k <= NOISY_MAX_K:
         started = time.perf_counter()
         row["noisy"] = grover_quality(noise.counts_of(
-            device, circuit, scale=1.0, shots=shots, seed=seed))
+            device, circuit, scale=1.0, shots=shots, seed=seed),
+            board=board_with_blanks(k))
         row["noisy_seconds"] = round(time.perf_counter() - started, 2)
 
+    if k <= ZNE_MAX_K:
         flat = noise.flatten(circuit)
         values, depths = [], []
         for scale in SCALE_FACTORS:
             folded = zne.scaling.fold_global(flat, scale)
             values.append(grover_quality(noise.counts_of(
-                device, folded, scale=1.0, shots=shots, seed=seed))["p_correct"])
+                device, folded, scale=1.0, shots=shots, seed=seed),
+                board=board_with_blanks(k))["p_correct"])
             depths.append(folded.depth())
         row["depth_by_scale"] = depths
         row["zne_values"] = values
@@ -112,7 +142,7 @@ def run_k(k: int, device, shots: int, seed: int = 11) -> dict:
 def main(argv=None) -> dict:
     parser = argparse.ArgumentParser(description="Grover size sweep: ideal, noisy, ZNE")
     parser.add_argument("--shots", type=int, default=1024)
-    parser.add_argument("--k", type=int, nargs="+", default=[1, 2, 3, 4])
+    parser.add_argument("--k", type=int, nargs="+", default=DEFAULT_K)
     parser.add_argument("--out", default=OUT_PATH)
     args = parser.parse_args(argv)
 
@@ -130,6 +160,8 @@ def main(argv=None) -> dict:
               f"({row['oracle_calls']} oracle calls for {row['search_space']} boards)")
         if row["above_cap"]:
             print(f"    above the {AER_QUBIT_CAP}-qubit cap — built, not simulated")
+        elif row["ideal"] is None:
+            print("    built, not simulated (too deep for a laptop ideal run)")
         else:
             print(f"    ideal  P(correct) {row['ideal']['p_correct']:.3f}  "
                   f"top {row['ideal']['top_share']:.3f}  "
@@ -140,10 +172,13 @@ def main(argv=None) -> dict:
                   f"top {row['noisy']['top_share']:.3f}  "
                   f"{row['noisy']['distinct_outcomes']} outcomes  "
                   f"{row['noisy_seconds']}s")
+        if row["mitigated"] is not None:
             print(f"    zne    P(correct) {row['mitigated']:.3f}  "
                   f"recovery {row['recovery'] * 100:.0f}%  "
                   f"depths {row['depth_by_scale']}")
-        elif not row["above_cap"]:
+        elif row["noisy"] is not None:
+            print("    zne    not run (folded circuits at this depth do not finish)")
+        elif row["ideal"] is not None and not row["above_cap"]:
             print("    noisy  not run (noisy sampling at this depth does not finish)")
         rows.append(row)
 

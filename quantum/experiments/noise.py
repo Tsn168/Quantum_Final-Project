@@ -153,10 +153,9 @@ def prepare(circuit, shots: int | None = None):
     """
     Transpile to the noise-model basis, measuring only if needed.
 
-    The Grover circuit already measures its 32 data qubits into a register, so
-    adding ``measure_all()`` would also measure the ~12 ancilla qubits and
-    return 44-character bitstrings. Measurement is added only when the circuit
-    has none.
+    The Grover circuit already measures its data qubits into a register, so
+    adding ``measure_all()`` would also measure the ancilla qubits and return
+    wider bitstrings. Measurement is added only when the circuit has none.
     """
     compiled = transpile(circuit, basis_gates=BASIS_GATES, optimization_level=1)
     if shots is not None and compiled.num_clbits == 0:
