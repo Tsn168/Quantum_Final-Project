@@ -5,7 +5,7 @@
 // correctly first wins.
 //
 // The computers play from their real SolverResult (POST /game/{id}/solve). They fill their
-// boards one cell at a time, at human speed, with a live cursor, so the race is watchable;
+// boards one cell at a time, in a short replay, with a live cursor, so the race is watchable;
 // their real search counts and times are on the results screen.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -15,8 +15,10 @@ import SolverPanel from '../components/SolverPanel';
 import { solveGame, watchRace } from '../api/client';
 import { BOTS } from '../players';
 
-// Milliseconds per cell for the computer that needed fewer searches; the other takes 30% longer.
-const PACE = { easy: 2200, hard: 2600 };
+// Total budget for replaying a finished board; per-cell pace is derived from the
+// blank count so a full Hard board replays in about the same time as Easy.
+const REPLAY_MS = { easy: 2400, hard: 4200 };
+const MIN_HOP_MS = 30;
 const LABELS = { classical: 'Classical', quantum: 'Quantum' };
 
 const copy = board => board.map(row => [...row]);
@@ -103,26 +105,29 @@ function RaceView({ game, onRaceEnd }) {
 
     const costs = BOTS.map(who => solve[who]?.search_cost?.value ?? Infinity);
     const fasterIndex = costs[0] <= costs[1] ? 0 : 1;
+    const blanks = emptyCells(game.board);
+    const baseInterval = Math.max(MIN_HOP_MS, REPLAY_MS[game.level] / Math.max(blanks.length, 1) / 1.3);
 
     BOTS.forEach((who, i) => {
       const result = solve[who];
       if (!result || result.status !== 'done' || !result.solution) {
         // This solver gave up, so it counts as finished for the 2-of-3 rule.
+        const stamp = Date.now() - startedAt.current;
         moveCursor(who, null);
-        setBotDone(prev => ({ ...prev, [who]: Date.now() - startedAt.current }));
+        setBotDone(prev => ({ ...prev, [who]: stamp }));
         return;
       }
-      const interval = PACE[game.level] * (i === fasterIndex ? 1 : 1.3);
+      const interval = baseInterval * (i === fasterIndex ? 1 : 1.3);
 
       // Classical works through the board in reading order, like backtracking.
       // Quantum fills cells in a random order and glances at other cells first.
-      const blanks = emptyCells(game.board);
       const order = who === 'classical' ? blanks : shuffle(blanks);
 
       const step = k => {
         if (k >= order.length) {
           moveCursor(who, null);
-          setBotDone(prev => ({ ...prev, [who]: Date.now() - startedAt.current }));
+          const stamp = Date.now() - startedAt.current;
+          setBotDone(prev => ({ ...prev, [who]: stamp }));
           return;
         }
         const target = order[k];
@@ -133,7 +138,7 @@ function RaceView({ game, onRaceEnd }) {
         // board finishes after exactly one `interval` per cell, whatever the
         // probe count. (Dividing by probes+2 made the probing player — quantum —
         // finish later than its interval, so the fewer-search bot lost the race.)
-        const hop = (interval * (0.85 + Math.random() * 0.3)) / (probes.length + 1);
+        const hop = (interval * (0.95 + Math.random() * 0.1)) / (probes.length + 1);
         probes.forEach(([r, c], n) => later(() => moveCursor(who, { r, c, mode: 'move' }), hop * n));
         later(() => moveCursor(who, { r: target[0], c: target[1], mode: 'aim' }), hop * probes.length);
         later(() => {
@@ -148,7 +153,7 @@ function RaceView({ game, onRaceEnd }) {
         }, hop * (probes.length + 1));
       };
 
-      later(() => step(0), 300 + i * 400);
+      later(() => step(0), 300 + i * 100);
     });
 
     return () => timers.forEach(clearTimeout);
@@ -206,7 +211,7 @@ function RaceView({ game, onRaceEnd }) {
         <h2>{title}</h2>
         <p>
           Same puzzle, three boards. First to finish correctly wins. The computers fill
-          their boards at human speed; their real speed is on the results screen.
+          their boards in a short replay; their real speed is on the results screen.
         </p>
       </div>
 
