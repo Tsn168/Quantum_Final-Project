@@ -38,7 +38,7 @@ Grover's algorithm is a **quantum search** technique. It finds the correct answe
 - The oracle checks all row, column, and box constraints simultaneously in superposition
 - After ~√N Grover iterations, the correct board is amplified to a high measurement probability
 - Grover searches **every empty cell** of the board; givens are fixed constants inside the oracle, and nothing is solved classically
-- **Qubit count:** 2 per empty cell + one flag per blank and per pair of blanks that share a group, + 1 phase qubit (≈15–16 qubits for the 3–4 blanks an Easy puzzle leaves) — simulated gate by gate on Qiskit Aer
+- **Qubit count:** 2 per empty cell + one flag per blank and per pair of blanks that share a group, + 1 phase qubit (4–13 qubits for the 1–4 blanks the sweep measures; 11 qubits for the 3-blank Easy puzzle in the committed race) — simulated gate by gate on Qiskit Aer
 - **Claim:** ✅ Real quadratic advantage in oracle calls (√N vs N)
 
 ### 🔴 Hard (9 × 9) — QAOA (Quantum Approximate Optimization Algorithm)
@@ -49,12 +49,12 @@ QAOA is a **quantum optimization** technique. It encodes the puzzle as a combina
 - A COBYLA variational optimizer tunes the circuit angles to minimize violations at each step
 - If a committed digit turns out wrong (some empty cell has no digit left), the board restarts from the givens. After the attempt or time cap, the player honestly reports `did_not_finish`, never a wrong board.
 - **Qubit count:** ≤ 12 qubits per step (one-hot over each cell's candidates), about 27 steps per board — simulated on a NumPy statevector
-- **Measured (8 generated puzzles, race settings):** 6/8 boards solved, mean 23.6 s, max 100 s. The transverse-field (Rx) mixer leaks amplitude out of valid one-hot states, which limits QAOA at p = 1. The XY mixer is the planned fix.
+- **Measured (committed benchmark, 3 Hard puzzles, seed 0):** 3/3 boards solved with iterative QAOA, mean 5.1 s, mean 4,546 circuit evaluations, 12 qubits per step. The transverse-field (Rx) mixer leaks amplitude out of valid one-hot states, which limits QAOA at p = 1. The XY mixer is the planned fix. (The "6 of 8" figure in `quantum/qaoa.py` comments is a tuning measurement, not a committed benchmark.)
 - **Claim:** ⚠️ Genuine quantum optimization, but no classical speedup claim at this circuit depth
 
 > **Why two algorithms?** Grover (search) and QAOA (optimization) are fundamentally different quantum strategies. Showing both makes the project stronger academically and demonstrates two real quantum paradigms.
 
-> **Why not full-board Grover for 9 × 9?** Full 9 × 9 Grover needs ~290 qubits and √(9⁸¹) iterations — far beyond any simulator or current hardware. Iterative QAOA, one small sub-problem at a time, is the honest, runnable alternative.
+> **Why not full-board Grover for 9 × 9?** Full 9 × 9 Grover needs ~324 qubits (4 bits per cell) and √(9⁸¹) iterations — far beyond any simulator or current hardware. Iterative QAOA, one small sub-problem at a time, is the honest, runnable alternative.
 
 ---
 
@@ -212,6 +212,7 @@ Each member owns one primary module **and** one quantum coding task — everyone
 - [x] Run **Experiment 2 – Noisy**: FakeKolkata — record degradation in solution quality (`quantum/experiments/noisy.py`)
 - [x] Run **Experiment 3 – Mitigated**: Mitiq zero-noise extrapolation — measure recovery (`quantum/experiments/mitigated.py`)
 - [x] Produce the **scaling figure**: oracle calls / QAOA evaluations vs problem size (4×4 → 9×9 → 16×16) with hardware-limit line (`quantum/experiments/scaling.py` → `docs/figures/scaling.svg`)
+- [x] Run the **speed study**: human (cited) vs four classical solvers vs Grover on the same boards, with the computed crossover where Grover's √N overtakes brute force's N (`benchmarks/speed.py` → `benchmarks/reports/speed.json`, `docs/figures/speed-*.png`)
 
 ---
 
@@ -328,6 +329,7 @@ Every member completes this shared ladder independently before the project is su
 | 2 – Noisy     | FakeKolkata noise model                   | Grover + QAOA | Measure how noise degrades each algorithm             |
 | 3 – Mitigated | Mitiq zero-noise extrapolation            | Grover + QAOA | Measure how much mitigation recovers                  |
 | 4 – Scaling   | Oracle calls / QAOA evals vs problem size | Both          | Show where quantum advantage survives hardware limits |
+| 5 – Speed     | Human vs classical vs quantum wall clock  | Both          | Measure who actually finishes first, and where the crossover is |
 
 ---
 
@@ -385,7 +387,9 @@ QuSud/
 │   └── validator.py            # confirm unique solution
 ├── benchmarks/                 # Comparison harness (Rayu)
 │   ├── harness.py              # three players on fresh puzzles → JSON report
-│   └── cost.py                 # √N-vs-N and approximation-ratio payloads
+│   ├── cost.py                 # √N-vs-N and approximation-ratio payloads
+│   ├── speed.py                # speed study: human vs classical vs quantum → speed.json
+│   └── speed_figures.py        # draws the three speed-*.png figures
 ├── docs/                       # api-contract, experiments.md, figures/
 ├── README.md
 └── requirements.txt

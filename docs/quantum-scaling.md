@@ -1,11 +1,12 @@
-# Why full-board Grover is infeasible for 9×9 — and why QAOA runs on a sub-problem
+# Why full-board Grover is infeasible for 9×9 — and why QAOA runs iteratively
 
 Owner: Somnang (Quantum Algorithm Engineer)
 
 This note justifies the two quantum designs in the project: **Grover's
-Search on 4×4 (Easy)** and **QAOA on a reduced sub-problem for 9×9 (Hard)**.
-It exists because a fair evaluation has to say what *cannot* be run, not
-only what can.
+Search on the whole 4×4 board (Easy, every empty cell searched)** and
+**iterative QAOA over the whole 9×9 board (Hard, one small sub-problem per
+step)**. It exists because a fair evaluation has to say what *cannot* be run,
+not only what can.
 
 ---
 
@@ -20,12 +21,16 @@ A cell holds one of nine digits, so it needs `log2(9) ≈ 3.17` bits. With
 | Practical binary (4 bits per cell) | 4 | **324** |
 | One-hot (9 bits per cell) | 9 | **729** |
 
-The README's "≈ 290 qubits" is in the right ballpark for a binary
-encoding plus oracle ancillas. The takeaway is the same in every scheme:
-**a full 9×9 Grover circuit needs on the order of 10²–10³ qubits.**
+The README quotes the practical binary figure, **324 qubits** (4 bits per
+cell). The takeaway is the same in every scheme: **a full 9×9 Grover circuit
+needs on the order of 10²–10³ qubits.**
 
 For comparison, the 4×4 board uses 2 qubits per cell × 16 cells = 32 data
-qubits, which Aer simulates easily.
+qubits, which Aer simulates easily. The live circuit is smaller still: only
+the empty cells get data qubits, so a board with k blanks costs 2k data qubits
+plus one flag per constrained blank, one flag per same-group blank pair and one
+phase qubit — **4, 7, 10 and 13 qubits for k = 1..4**. The size crosses Aer's
+63-qubit limit at k = 12, with 69 qubits.
 
 ## 2. Iterations needed
 
@@ -56,19 +61,26 @@ not "our laptop is slow"; it is a hard memory wall.
 Full search over the empty cells. The search space is `N = 4^k` for `k`
 empty cells, so `√N = 2^k` iterations — genuinely cheap.
 
-Measured worst-case `grover.run()` time on Aer (statevector, data qubits for
-empty cells only, givens hardwired into the oracle), 6 boards per row:
+Measured with `grover.run()` on Aer (statevector, data qubits for empty cells
+only, givens hardwired into the oracle; one circuit per size, 1024 shots):
 
-| Empty cells k | Search space N = 4^k | Qubits | Iterations | Worst time |
-| --- | --- | --- | --- | --- |
-| 2 | 16 | 7–8 | 3 | ≈ 0.2 s |
-| 3 | 64 | 10–12 | 6 | ≈ 0.2 s |
-| 4 | 256 | 15–16 | 12 | ≈ 3.9 s |
-| 5 | 1024 | 19–23 | 25 | ≈ 57 s |
+| Empty cells k | Search space N = 4^k | Qubits | Iterations | Circuit depth | Ideal time |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 4 | 4 | 1 | 24 | ≈ 0.15 s |
+| 2 | 16 | 7 | 3 | 69 | ≈ 0.10 s |
+| 3 | 64 | 10 | 6 | 146 | ≈ 0.21 s |
+| 4 | 256 | 13 | 12 | 290 | ≈ 0.66 s |
+| 6 | 4,096 | 24 | 50 | 2,953 | built, not simulated |
+| 8 | 65,536 | 39 | 201 | 21,912 | built, not simulated |
+| 12 | 16,777,216 | 69 | 3,216 | 517,779 | built, above the 63-qubit cap |
 
-Grover searches **every** empty cell; nothing is solved classically. Five
-blanks already reach the 60 s race timeout, so the Easy generator leaves at
-most `EASY_MAX_BLANKS` = 4 blanks (12–13 clues). The cap exists only to keep
+Grover searches **every** empty cell; nothing is solved classically. The
+ideal simulator stops after k = 4 (deeper circuits do not finish on a laptop),
+noisy sampling stops after k = 3 (k = 3 takes about 20 s), and zero-noise
+extrapolation stops after k = 2. The Easy generator leaves at most
+`EASY_MAX_BLANKS` = 4 blanks (12–13 clues), so the live race never exceeds
+13 qubits; the largest measured Easy race had 3 blanks (11 qubits, 6 oracle
+calls) and the 4-blank sweep point is 13 qubits. The cap exists only to keep
 the gate-level simulation fast, not because the circuit could not be built.
 
 ### Hard — 9×9, iterative QAOA over the whole board
@@ -88,15 +100,20 @@ measurement**. No classical solver fills any cell.
    left with no candidates), restart from the givens. After the attempt or
    time cap the player reports `did_not_finish`, never a wrong board.
 
-Measured at race settings (p = 1, 3 COBYLA restarts, 12-qubit budget) on 8
-generated Hard puzzles: **6/8 boards solved**, mean 23.6 s, max 100 s,
-about 27 QAOA steps and 7.9 attempts per board. The Rx mixer leaks
-amplitude out of the one-hot subspace, which limits p = 1 QAOA. An XY mixer,
-which keeps the state one-hot, is the planned improvement. This is
-**genuine quantum optimization with no classical-speedup claim**.
+The committed benchmark (`benchmarks/reports/benchmark.json`, 3 Hard puzzles,
+seed 0) reports **3/3 Hard boards correct** with iterative QAOA, a mean of
+5.1 s per board, 4,546 circuit evaluations and 12 qubits per step. A tuning
+measurement kept in the comments of `quantum/qaoa.py` (not in any committed
+benchmark file) recorded 6/8 on 8 generated Hard puzzles at race settings
+(p = 1, 3 COBYLA restarts, 12-qubit budget): mean 23.6 s, max 100 s, about 27
+QAOA steps and 7.9 attempts per board. The Rx mixer leaks amplitude out of the
+one-hot subspace, which limits p = 1 QAOA; an XY mixer, which keeps the state
+one-hot, is the planned improvement. This is **genuine quantum optimization
+with no classical-speedup claim**.
 
 ## 5. One-line summary
 
-> Full-board Grover for 9×9 needs ≈ 257–324 qubits and ≈ 10³⁸ iterations —
-> physically impossible. We show real Grover where it fits (4×4) and
-> iterative QAOA where it is the runnable choice (9×9, one small step at a time).
+> Full-board Grover for 9×9 needs ≈ 324 qubits and ≈ 10³⁸ iterations —
+> physically impossible. We show real Grover where it fits (the whole 4×4
+> board, every empty cell) and iterative QAOA where it is the runnable choice
+> (9×9, one small step at a time, every digit from a QAOA measurement).

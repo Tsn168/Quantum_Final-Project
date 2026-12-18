@@ -116,7 +116,7 @@ every empty cell (`quantum.searched_cells`, all blanks), so N = 4^blanks:
     "measured_searches": 6,
     "measured_matches_theory": true,
     "formula": "classical N vs Grover (π/4)·√N",
-    "headline": "Grover needed 6 oracle calls for 64 possible boards; … 10.7× fewer searches."
+    "headline": "Grover needed 6 oracle calls for 64 possible boards; brute force needs 64. That is 10.7× fewer searches."
   },
   "classical": { "metric": "checks", "value": 7, "correct": true }
 }

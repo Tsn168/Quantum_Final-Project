@@ -101,7 +101,6 @@ tune it.
 | -------- | ------- | ------- |
 | `QUSUD_GROVER_TIMEOUT` | `60` | Seconds before an Easy race reports `did_not_finish` |
 | `QUSUD_QAOA_TIMEOUT` | `120` | Seconds before a Hard race reports `did_not_finish` |
-| `QUSUD_GROVER_MAX_BLANKS` | `3` | Empty cells Grover searches itself (space grows as `4^n`) |
 | `QUSUD_CORS_ORIGINS` | localhost only | Only needed if the API is served from a *different* origin than the SPA |
 
 Leave `REACT_APP_API_URL` **unset** for the frontend. The production bundle

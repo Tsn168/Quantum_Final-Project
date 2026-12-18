@@ -22,7 +22,7 @@
 # second run replaces them rather than appending duplicates.
 #
 # Usage (from the repository root):
-#   .rayu/.../python docs/tools/insert_benchmark_figures.py "QuSud Report.docx"
+#   .venv/bin/python docs/tools/insert_benchmark_figures.py QuSud-Quantum-Report.docx
 
 from __future__ import annotations
 
@@ -145,17 +145,34 @@ def _read_scaling(path: str) -> list[dict]:
 
 def section_prose(sweep: dict, race: dict, scaling: list[dict]) -> list[str]:
     rows = {row["empty_cells"]: row for row in sweep["rows"]}
-    one, two, three, four = (rows[1], rows[2], rows[3], rows[4])
+    sized = [(k, rows[k]) for k in sorted(rows)]
+    above = [row for row in sweep["rows"] if row["above_cap"]]
+    first_above = min(above, key=lambda row: row["empty_cells"])
     grover = [{**row, "speedup": float(row["speedup"]),
                "empty_cells": int(row["empty_cells"])}
               for row in scaling if row["algorithm"] == "grover"]
     full = [row for row in scaling if row["algorithm"] == "full-board"]
-    qaoa_qubits = [int(row["qubits"]) for row in scaling if row["algorithm"] == "qaoa"]
     widest_board = next(row for row in full if row["level"] == "16×16")
+    qaoa_widest = [int(row["qubits"]) for row in scaling
+                   if row["algorithm"] == "qaoa" and row["level"] == "16×16"]
     easy = next(s for s in race["suites"] if s["level"] == "easy")
     hard = next(s for s in race["suites"] if s["level"] == "hard")
     easy_sum, hard_sum = easy["summary"], hard["summary"]
     hard_solved = sum(1 for run in hard["runs"] if run["players"]["quantum"]["correct"])
+    ideal = [rows[k]["ideal"] for k in (1, 2, 3, 4) if rows[k]["ideal"]]
+    noisy = [(k, rows[k]["noisy"]) for k in sorted(rows) if rows[k]["noisy"]]
+    mitigated = [(k, rows[k]["mitigated"], rows[k]["recovery"])
+                 for k in sorted(rows) if rows[k]["mitigated"] is not None]
+    hard_ratios = [run["players"]["quantum"].get("approximation_ratio")
+                   for run in hard["runs"]]
+    hard_ratios = [ratio for ratio in hard_ratios if ratio is not None]
+    qubit_seq = ", ".join(str(row["qubits"]) for _, row in sized[:-1])
+    qubit_last = sized[-1][1]["qubits"]
+    blanks_seq = ", ".join(str(k) for k, _ in sized)
+    ideal_seq = ", ".join(f"{row['p_correct']:.3f}" for row in ideal)
+    noisy_seq = ", ".join(f"{point['p_correct']:.3f}" for _, point in noisy)
+    qaoa_span = (f"{min(qaoa_widest)}" if min(qaoa_widest) == max(qaoa_widest)
+                 else f"{min(qaoa_widest)}–{max(qaoa_widest)}")
 
     return [
         "All the numbers below come from three scripts that write their own JSON: the "
@@ -167,14 +184,15 @@ def section_prose(sweep: dict, race: dict, scaling: list[dict]) -> list[str]:
         "extends the same measurements to 9x9 and 16x16. The figures read those files; no "
         "value in them was typed by hand.",
 
-        "The first question is where the quantum circuit stops fitting. On the 4×4 board each "
-        "cell costs two qubits, and the oracle needs helper qubits to compare cells, so the "
-        f"circuit grows by about {four['qubits'] - one['qubits']} qubits over the four sizes "
-        f"measured: {one['qubits']} qubits for one empty cell, {two['qubits']} for two, "
-        f"{three['qubits']} for three, and {four['qubits']} for four. The last one is already "
-        f"past the {sweep['aer_qubit_cap']}-qubit limit of Aer's matrix product state method, "
-        "so it can be built and counted but not simulated. This is the wall the project ran "
-        "into, and it is a wall made of qubits, not of seconds.",
+        "The first question is where the quantum circuit stops fitting. On the 4×4 board "
+        "each empty cell costs two data qubits, and the oracle needs one flag qubit per "
+        "constrained blank, one per same-group blank pair and one phase qubit, so the "
+        f"circuit takes {qubit_seq} and {qubit_last} qubits for {blanks_seq} empty "
+        f"cells. The {first_above['empty_cells']}-blank point ({first_above['qubits']} "
+        f"qubits) is the first past the {sweep['aer_qubit_cap']}-qubit limit of Aer's "
+        "matrix product state method, so it can be built and counted but not simulated. "
+        "This is the wall the project ran into, and it is a wall made of qubits, not of "
+        "seconds.",
 
         "Figure 13 answers the question the other way round: not what one board costs, but how "
         "the cost grows with size. On the left, Grover's oracle calls grow as the square root of "
@@ -183,27 +201,32 @@ def section_prose(sweep: dict, race: dict, scaling: list[dict]) -> list[str]:
         "at eight. On the right, a complete 16×16 board would need "
         f"{int(widest_board['qubits']):,} qubits, "
         f"{round(int(widest_board['qubits']) / 27)} times the 27-qubit device, while a QAOA "
-        f"sub-problem on the same board stays at {min(qaoa_qubits)}–{max(qaoa_qubits)} qubits. "
+        f"sub-problem on the same board stays at "
+        f"{qaoa_span} qubits. "
         "That contrast is why the Hard level optimizes a sub-problem instead of searching the "
         "whole board, and it is the honest limit of what this project can claim.",
 
         "The second question is what the noise does to the answer once the circuit does run. "
-        f"With one empty cell the ideal simulator returns the correct board in every shot. "
-        f"Under the FakeKolkata calibration that falls to {one['noisy']['p_correct']:.2f}, so "
-        f"about {(1 - one['noisy']['p_correct']) * 100:.0f} percent of the shots land on a "
-        f"wrong board, even though the most frequent bitstring is still the right one. Mitiq's "
-        f"zero-noise extrapolation, fitting the folded circuits at scales 1, 3 and 5, estimates "
-        f"{one['mitigated']:.2f} — only about {one['recovery'] * 100:.0f} percent of the lost "
-        "accuracy comes back. At two and three empty cells the circuit is five and seventeen "
-        "times deeper, and noisy sampling of it does not finish in reasonable time on a laptop; "
+        f"Across the four simulated sizes the ideal simulator returns the correct board with "
+        f"probability {ideal_seq} for k = 1, 2, 3 and 4. Under the FakeKolkata calibration "
+        f"that falls to {noisy_seq} for k = 1, 2 and 3, so most shots land on a wrong board at "
+        "two and three blanks, even though at one and two blanks the most frequent bitstring "
+        "is still the right one. Mitiq's zero-noise extrapolation, fitting the folded "
+        f"circuits at scales 1, 3 and 5, estimates {mitigated[0][1]:.3f} at k = 1, recovering "
+        f"about {mitigated[0][2] * 100:.0f} percent of the lost accuracy, and "
+        f"{mitigated[1][1]:.3f} at k = {mitigated[1][0]} "
+        f"({mitigated[1][2] * 100:.0f} percent of its gap). The circuit depths are "
+        f"{'/'.join(str(rows[k]['circuit_depth']) for k in (1, 2, 3, 4))} for k = 1 to 4, "
+        "so the noisy run stops after k = 3 and the folded zero-noise circuits after k = 2; "
         "those points are therefore absent from the figure rather than interpolated.",
 
         "The race itself is the third question, and it is the one the game is built to show. "
         f"Across the Easy races the classical solver answered in a mean of "
         f"{easy_sum['classical']['time_ms_mean']:.2f} milliseconds using "
         f"{easy_sum['classical']['search_cost_mean']:.0f} rule checks, while Grover used "
-        f"{easy_sum['quantum']['search_cost_mean']:.0f} oracle calls and about "
-        f"{easy_sum['quantum']['time_ms_mean'] / 1000:.1f} seconds of simulated circuit time. "
+        f"{easy_sum['quantum']['search_cost_mean']:.0f} oracle calls and a median of "
+        f"{easy_sum['quantum']['time_ms_median']:.0f} milliseconds (mean "
+        f"{easy_sum['quantum']['time_ms_mean']:.0f} ms) of simulated circuit time. "
         f"Grover's {easy['runs'][0]['comparison']['grover']['speedup']:.1f}× advantage is real, "
         "but it is an advantage in searches against brute force, not against a solver that "
         "learned where to look. The quantum player still wins the metric the project set out "
@@ -211,12 +234,15 @@ def section_prose(sweep: dict, race: dict, scaling: list[dict]) -> list[str]:
         "processor as everything else.",
 
         f"On the Hard races the classical solver was correct in all {len(hard['runs'])} puzzles "
-        f"and QAOA in {hard_solved}. QAOA never claims to return the answer: it returns a "
-        "distribution over candidate assignments, which a classical completer then finishes "
-        "and checks. Its approximation ratio, the share of the best possible expected cost that "
-        "its distribution achieves, is the honest summary of how good that distribution is. "
-        "Reading the two search-cost columns as a draw would therefore be wrong, and the figure "
-        "is drawn so that they do not look like one.",
+        f"and iterative QAOA in {hard_solved} of {len(hard['runs'])}. QAOA fills every cell "
+        "from its own measurements; there is no classical completer. Its approximation "
+        "ratio, the share of the best possible expected cost that its distribution achieves, "
+        f"is the mean over its steps (per board: "
+        f"{', '.join(f'{ratio:.3f}' for ratio in hard_ratios)}), and the committed run "
+        f"averages {hard_sum['quantum']['search_cost_mean']:,.0f} circuit evaluations and "
+        f"{hard_sum['quantum']['time_ms_mean'] / 1000:.1f} seconds per board. Reading the two "
+        "search-cost columns as a draw would therefore be wrong, and the figure is drawn so "
+        "that they do not look like one.",
     ]
 
 
@@ -420,7 +446,7 @@ def main(argv=None) -> None:
         body_paragraph(prose[0], 0x1B0),
         body_paragraph(prose[1], 0x1B1),
         image_paragraph("rIdQubitWall", next_doc_pr, "qubit-wall.png",
-                        TEXT_WIDTH_IN, TEXT_WIDTH_IN * 775 / 1744, 0x1B2,
+                        TEXT_WIDTH_IN, TEXT_WIDTH_IN * 775 / 1736, 0x1B2,
                         "f12", bm_base),
         caption_paragraph(caption_wall, 0x1B3),
         body_paragraph(prose[2], 0x1B4),
