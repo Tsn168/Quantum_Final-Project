@@ -1,0 +1,829 @@
+{
+  "generated_at": "2026-12-16T12:33:39",
+  "machine": {
+    "python": "3.13.13",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-1235U"
+  },
+  "human_reference": {
+    "4": {
+      "fastest_s": 30.0,
+      "typical_s": 120.0,
+      "slowest_s": 300.0,
+      "source": "SudokuHint, 4x4 timing benchmark"
+    },
+    "9": {
+      "fastest_s": 239.0,
+      "typical_s": 655.0,
+      "slowest_s": 1286.0,
+      "source": "Ozerlyn, 5,204 timed games"
+    }
+  },
+  "crossover": {
+    "states": 951.0383226019522,
+    "log10_states": 2.978198017420306,
+    "assumptions": {
+      "gate_ns": 100.0,
+      "repetitions": 10,
+      "depth_per_iteration": 59.25,
+      "classical_check_ns": 1508.97
+    },
+    "formula": "N* = [R\u00b7(pi/4)\u00b7d\u00b7t_gate / t_check]^2",
+    "blanks_4x4": 4.946679833103179,
+    "blanks_9x9": 3.1210074880966863
+  },
+  "rows": [
+    {
+      "size": 4,
+      "blanks": 1,
+      "sq": 4,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 0.10531301086302847,
+        "steps": 1,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.004068002454005182
+      },
+      "quantum": {
+        "algorithm": "grover",
+        "median_ms": 90.21366000524722,
+        "oracle_calls": 1.0,
+        "correct": true,
+        "qubits": 4,
+        "circuit_depth": 24
+      },
+      "algorithms": {
+        "ml": {
+          "median_ms": 0.10531301086302847,
+          "min_ms": 0.09676099580246955,
+          "steps": 1,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.00763099524192512,
+          "min_ms": 0.005023000994697213,
+          "steps": 1,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.004068002454005182,
+          "min_ms": 0.0035239936551079154,
+          "steps": 2,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.042307001422159374,
+          "min_ms": 0.039659003959968686,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 0.01624001015443355,
+          "min_ms": 0.01624001015443355,
+          "steps": 2,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 4,
+      "blanks": 2,
+      "sq": 16,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 0.21468999329954386,
+        "steps": 2,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.011844997061416507
+      },
+      "quantum": {
+        "algorithm": "grover",
+        "median_ms": 112.60692850191845,
+        "oracle_calls": 3.0,
+        "correct": true,
+        "qubits": 8,
+        "circuit_depth": 95
+      },
+      "algorithms": {
+        "ml": {
+          "median_ms": 0.21468999329954386,
+          "min_ms": 0.19264100410509855,
+          "steps": 2,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.01699800486676395,
+          "min_ms": 0.016260004485957325,
+          "steps": 2,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.011844997061416507,
+          "min_ms": 0.011684998753480613,
+          "steps": 5,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.0877069978741929,
+          "min_ms": 0.07763899338897318,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 0.038116995710879564,
+          "min_ms": 0.038116995710879564,
+          "steps": 7,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 4,
+      "blanks": 3,
+      "sq": 64,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 0.35760200989898294,
+        "steps": 3,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.025735003873705864
+      },
+      "quantum": {
+        "algorithm": "grover",
+        "median_ms": 178.0697220019647,
+        "oracle_calls": 6.0,
+        "correct": true,
+        "qubits": 11,
+        "circuit_depth": 189
+      },
+      "algorithms": {
+        "ml": {
+          "median_ms": 0.35760200989898294,
+          "min_ms": 0.32729200029280037,
+          "steps": 3,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.03365500015206635,
+          "min_ms": 0.03224700049031526,
+          "steps": 3,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.025735003873705864,
+          "min_ms": 0.024802997359074652,
+          "steps": 8,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.14031899627298117,
+          "min_ms": 0.12289299047552049,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 0.17011100135277957,
+          "min_ms": 0.17011100135277957,
+          "steps": 45,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 4,
+      "blanks": 4,
+      "sq": 256,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 0.3678659995784983,
+        "steps": 4,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.02370899892412126
+      },
+      "quantum": {
+        "algorithm": "grover",
+        "median_ms": 2717.6005250003072,
+        "oracle_calls": 12.0,
+        "correct": true,
+        "qubits": 18,
+        "circuit_depth": 711
+      },
+      "algorithms": {
+        "ml": {
+          "median_ms": 0.3678659995784983,
+          "min_ms": 0.2972549991682172,
+          "steps": 4,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.028206995921209455,
+          "min_ms": 0.026474997866898775,
+          "steps": 4,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.02370899892412126,
+          "min_ms": 0.022576001356355846,
+          "steps": 12,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.11117100075352937,
+          "min_ms": 0.09676499757915735,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 0.33502999576739967,
+          "min_ms": 0.33502999576739967,
+          "steps": 168,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 4,
+      "blanks": 5,
+      "sq": 1024,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 0.3195610042894259,
+        "steps": 5,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.021554995328187943
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 0.3195610042894259,
+          "min_ms": 0.28883799677714705,
+          "steps": 5,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.03516799188219011,
+          "min_ms": 0.02936100645456463,
+          "steps": 5,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.021554995328187943,
+          "min_ms": 0.021347004803828895,
+          "steps": 14,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.06702999235130847,
+          "min_ms": 0.06155099254101515,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 0.4784990014741197,
+          "min_ms": 0.4784990014741197,
+          "steps": 319,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 4,
+      "blanks": 6,
+      "sq": 4096,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 0.333127987687476,
+        "steps": 6,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.022142994566820562
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 0.333127987687476,
+          "min_ms": 0.32994399953167886,
+          "steps": 6,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.038197002140805125,
+          "min_ms": 0.036187993828207254,
+          "steps": 6,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.022142994566820562,
+          "min_ms": 0.021526997443288565,
+          "steps": 12,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.13355299597606063,
+          "min_ms": 0.12192099529784173,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 0.7218149985419586,
+          "min_ms": 0.7218149985419586,
+          "steps": 334,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 4,
+      "blanks": 7,
+      "sq": 16384,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 0.4339970037108287,
+        "steps": 7,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.028588998247869313
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 0.4339970037108287,
+          "min_ms": 0.42073099757544696,
+          "steps": 7,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.03581300552468747,
+          "min_ms": 0.03561499761417508,
+          "steps": 7,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.028588998247869313,
+          "min_ms": 0.027886999305337667,
+          "steps": 19,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.11766399256885052,
+          "min_ms": 0.11675100540742278,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 22.18565899238456,
+          "min_ms": 22.18565899238456,
+          "steps": 14647,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 4,
+      "blanks": 8,
+      "sq": 65536,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 0.4538420034805313,
+        "steps": 8,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.021877000108361244
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 0.4538420034805313,
+          "min_ms": 0.42513100197538733,
+          "steps": 8,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.09372600470669568,
+          "min_ms": 0.09184099326375872,
+          "steps": 8,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.021877000108361244,
+          "min_ms": 0.02154700632672757,
+          "steps": 19,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.2739859919529408,
+          "min_ms": 0.19883998902514577,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 38.07415500341449,
+          "min_ms": 38.07415500341449,
+          "steps": 28434,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 4,
+      "blanks": 10,
+      "sq": 1048576,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 0.9285739943152294,
+        "steps": 10,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.039920007111504674
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 0.9285739943152294,
+          "min_ms": 0.7846649968996644,
+          "steps": 10,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.09908300125971437,
+          "min_ms": 0.07302100129891187,
+          "steps": 10,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.039920007111504674,
+          "min_ms": 0.03523999475874007,
+          "steps": 27,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.10391199612058699,
+          "min_ms": 0.09644500096328557,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 467.88635199482087,
+          "min_ms": 467.88635199482087,
+          "steps": 310071,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 4,
+      "blanks": 12,
+      "sq": 16777216,
+      "human": {
+        "fastest_s": 30.0,
+        "typical_s": 120.0,
+        "slowest_s": 300.0,
+        "source": "SudokuHint, 4x4 timing benchmark"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 1.1477780062705278,
+        "steps": 12,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.037524005165323615
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 1.1477780062705278,
+          "min_ms": 1.0458290053065866,
+          "steps": 12,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.09707199933473021,
+          "min_ms": 0.0962779886322096,
+          "steps": 12,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.037524005165323615,
+          "min_ms": 0.03594400186557323,
+          "steps": 30,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.141407988849096,
+          "min_ms": 0.13626800500787795,
+          "steps": 16,
+          "correct": true
+        },
+        "brute": {
+          "skipped": "1.7e+07 boards to enumerate; brute force is refuted, not run"
+        }
+      }
+    },
+    {
+      "size": 9,
+      "blanks": 5,
+      "sq": 59049,
+      "human": {
+        "fastest_s": 239.0,
+        "typical_s": 655.0,
+        "slowest_s": 1286.0,
+        "source": "Ozerlyn, 5,204 timed games"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 1.0437149903737009,
+        "steps": 5,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.04033400909975171
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 1.0437149903737009,
+          "min_ms": 0.7648079917998984,
+          "steps": 5,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.04774300032295287,
+          "min_ms": 0.047380002797581255,
+          "steps": 5,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.04033400909975171,
+          "min_ms": 0.03896700218319893,
+          "steps": 31,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.8597400010330603,
+          "min_ms": 0.7297069969354197,
+          "steps": 81,
+          "correct": true
+        },
+        "brute": {
+          "median_ms": 35.463536012684926,
+          "min_ms": 35.463536012684926,
+          "steps": 12699,
+          "correct": true
+        }
+      }
+    },
+    {
+      "size": 9,
+      "blanks": 10,
+      "sq": 3486784401,
+      "human": {
+        "fastest_s": 239.0,
+        "typical_s": 655.0,
+        "slowest_s": 1286.0,
+        "source": "Ozerlyn, 5,204 timed games"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 1.4434540062211454,
+        "steps": 10,
+        "label": "ml",
+        "fastest_algorithm": "mrv",
+        "fastest_ms": 0.08858699584379792
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 1.4434540062211454,
+          "min_ms": 1.2255329929757863,
+          "steps": 10,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.08858699584379792,
+          "min_ms": 0.0842139997985214,
+          "steps": 10,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.09023300663102418,
+          "min_ms": 0.08483300916850567,
+          "steps": 51,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 0.733599008526653,
+          "min_ms": 0.6773319910280406,
+          "steps": 81,
+          "correct": true
+        },
+        "brute": {
+          "skipped": "3.5e+09 boards to enumerate; brute force is refuted, not run"
+        }
+      }
+    },
+    {
+      "size": 9,
+      "blanks": 20,
+      "sq": 12157665459056928801,
+      "human": {
+        "fastest_s": 239.0,
+        "typical_s": 655.0,
+        "slowest_s": 1286.0,
+        "source": "Ozerlyn, 5,204 timed games"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 5.4024499986553565,
+        "steps": 20,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.12558099115267396
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 5.4024499986553565,
+          "min_ms": 4.536662992904894,
+          "steps": 20,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.2087559987558052,
+          "min_ms": 0.1702519948594272,
+          "steps": 20,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.12558099115267396,
+          "min_ms": 0.12318199151195586,
+          "steps": 95,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 1.432769000530243,
+          "min_ms": 0.9565759974066168,
+          "steps": 81,
+          "correct": true
+        },
+        "brute": {
+          "skipped": "1.2e+19 boards to enumerate; brute force is refuted, not run"
+        }
+      }
+    },
+    {
+      "size": 9,
+      "blanks": 40,
+      "sq": 147808829414345923316083210206383297601,
+      "human": {
+        "fastest_s": 239.0,
+        "typical_s": 655.0,
+        "slowest_s": 1286.0,
+        "source": "Ozerlyn, 5,204 timed games"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 23.91798299504444,
+        "steps": 40,
+        "label": "ml",
+        "fastest_algorithm": "plain",
+        "fastest_ms": 0.4362110048532486
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 23.91798299504444,
+          "min_ms": 21.828487995662726,
+          "steps": 40,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 0.9343410056317225,
+          "min_ms": 0.9293439943576232,
+          "steps": 40,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 0.4362110048532486,
+          "min_ms": 0.4261639987817034,
+          "steps": 416,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 3.3274049928877503,
+          "min_ms": 3.2169589976547286,
+          "steps": 81,
+          "correct": true
+        },
+        "brute": {
+          "skipped": "1.5e+38 boards to enumerate; brute force is refuted, not run"
+        }
+      }
+    },
+    {
+      "size": 9,
+      "blanks": 57,
+      "sq": 2465034704958067503996131453373943813074726512397600969,
+      "human": {
+        "fastest_s": 239.0,
+        "typical_s": 655.0,
+        "slowest_s": 1286.0,
+        "source": "Ozerlyn, 5,204 timed games"
+      },
+      "classical": {
+        "algorithm": "ml",
+        "median_ms": 272.5561239931267,
+        "steps": 216,
+        "label": "ml",
+        "fastest_algorithm": "dlx",
+        "fastest_ms": 14.909736011759378
+      },
+      "quantum": null,
+      "algorithms": {
+        "ml": {
+          "median_ms": 272.5561239931267,
+          "min_ms": 261.1643520067446,
+          "steps": 216,
+          "correct": true
+        },
+        "mrv": {
+          "median_ms": 35.6417830043938,
+          "min_ms": 31.109442003071308,
+          "steps": 231,
+          "correct": true
+        },
+        "plain": {
+          "median_ms": 297.18286299612373,
+          "min_ms": 288.5560459981207,
+          "steps": 286598,
+          "correct": true
+        },
+        "dlx": {
+          "median_ms": 14.909736011759378,
+          "min_ms": 13.974901987239718,
+          "steps": 81,
+          "correct": true
+        },
+        "brute": {
+          "skipped": "2.5e+54 boards to enumerate; brute force is refuted, not run"
+        }
+      }
+    }
+  ]
+}
