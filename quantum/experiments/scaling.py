@@ -13,11 +13,17 @@
 #
 #   B. Qubit need. How many qubits the *encoding* costs, per board size:
 #         full board, 2 bits/cell (4×4)        → 32
-#         full board, log2(n) bits/cell (9×9)  → 257
-#         full board, log2(n) bits/cell (16×16) → 520
+#         full board, 4 bits/cell (9×9)        → 324
+#         full board, 4 bits/cell (16×16)      → 1,024
 #         QAOA one-hot sub-problem (measured)  → 9–16
 #      The 27-qubit FakeKolkata device is the line. Every full-board scheme
 #      is far above it; the QAOA sub-problem is the only one that fits.
+#
+#      Panel A's qubit column is the real circuit size under the full-board
+#      encoding: 2k data qubits + one flag per constrained blank + one flag
+#      per blank pair in a shared group + 1 phase qubit, read from
+#      grover.oracle_layout. The 63-qubit simulator cap is therefore crossed
+#      around k = 12 rather than k = 4 — the sweep measures that directly.
 #
 # That contrast is the project's honest claim: Grover's speedup is genuine
 # but the encoding is not hardware-sized, while QAOA's reduced sub-problem
@@ -36,6 +42,9 @@ import math
 import os
 import random
 
+from grover import oracle_layout
+
+from .grover_sweep import board_with_blanks
 from .problems import EXPERIMENT_EFFORT, qaoa_suite
 
 HARDWARE_QUBITS = 27          # FakeKolkata
@@ -45,11 +54,19 @@ BOARDS = (4, 9, 16)
 # ── Panel A: search cost ─────────────────────────────────────────────────────
 
 def grover_rows(max_blanks: int = 8) -> list[dict]:
-    """Oracle calls vs empty cells on the 4×4 board (search space N = 4^k)."""
+    """
+    Oracle calls vs empty cells on the 4×4 board (search space N = 4^k).
+
+    `qubits` is the circuit the sweep builds for the same k blanks: 2 data
+    qubits per empty cell plus one flag per constrained blank, one per
+    same-group blank pair, and the phase qubit (`grover.oracle_layout`).
+    """
     rows = []
     for blanks in range(1, max_blanks + 1):
         states = 4 ** blanks
         iterations = max(1, math.floor((math.pi / 4) * math.sqrt(states)))
+        layout = oracle_layout(board_with_blanks(blanks))
+        qubits = 2 * blanks + layout["num_ancillas"] + 1
         rows.append({
             "algorithm": "grover",
             "size": 4,
@@ -58,7 +75,7 @@ def grover_rows(max_blanks: int = 8) -> list[dict]:
             "brute_force": states,
             "quantum_cost": iterations,
             "speedup": states / iterations,
-            "qubits": 32 + 3 + 4 * blanks,   # data + scratch + OR chain
+            "qubits": qubits,
         })
     return rows
 
